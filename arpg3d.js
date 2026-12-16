@@ -133,7 +133,7 @@ function unequip(slot){
  normalizeItemState();applyGearLook();updateUI();
  addLog('【卸下裝備】'+item.name+' 已放回背包');
 }
-function unequip(slot){const item=state.equipment[slot];if(!item)return;state.inventory.push(item);state.equipment[slot]=null;applyGearLook();updateUI();addLog('【卸下裝備】'+item.name+' 已放回背包')}
+
 function renderEquipmentSlots(){document.querySelectorAll('.equipSlot[data-slot]').forEach(el=>{const slot=el.dataset.slot,item=state.equipment[slot];el.classList.toggle('occupied',!!item);el.textContent=item?item.icon+' '+item.name:({helmet:'頭盔',chest:'盔甲',gloves:'手套',boots:'靴子',weapon:'武器',offhand:'副手',ring:'戒指',amulet:'項鍊'}[slot]||slot);el.title=item?item.name+'（雙擊卸下）':'尚未裝備';el.ondblclick=()=>{if(item)unequip(slot)}})}
 function renderInventory(){
  normalizeItemState();const g=$('inventoryGrid');g.innerHTML='';
