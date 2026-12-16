@@ -4,10 +4,12 @@ const PORT=Number(process.env.PORT||10000),MAX_PLAYERS=100,players=new Map();
 const monsterTypes=[
  {name:"綠色史萊姆",kind:"slime",hp:38,atk:5,xp:18,gold:5,speed:1.05,aggro:5.5,range:1.05},
  {name:"森林哥布林",kind:"goblin",hp:55,atk:8,xp:30,gold:9,speed:1.45,aggro:7,range:1.15},
- {name:"灰牙野狼",kind:"wolf",hp:46,atk:7,xp:25,gold:7,speed:2.15,aggro:8,range:1.2}
+ {name:"灰牙野狼",kind:"wolf",hp:46,atk:7,xp:25,gold:7,speed:2.15,aggro:8,range:1.2},
+ {name:"古墓骷髏兵",kind:"skeleton",hp:72,atk:11,xp:42,gold:13,speed:1.25,aggro:7.5,range:1.2},
+ {name:"荒野獸人",kind:"orc",hp:95,atk:14,xp:58,gold:17,speed:1.1,aggro:8,range:1.3}
 ];
 const rand=(a,b)=>a+Math.random()*(b-a),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const mobs=Array.from({length:24},(_,i)=>{const t=monsterTypes[i%monsterTypes.length],x=rand(-19,19),y=rand(-17,17);return{...t,id:"mob-"+i,x,y,homeX:x,homeY:y,maxHp:t.hp,alive:true,state:"wander",dir:rand(0,Math.PI*2),think:rand(.5,3),attackWait:rand(.3,1.2),respawnAt:0,targetId:null};});
+const mobs=Array.from({length:30},(_,i)=>{const t=monsterTypes[i%monsterTypes.length],x=rand(-19,19),y=rand(-17,17);return{...t,id:"mob-"+i,x,y,homeX:x,homeY:y,maxHp:t.hp,alive:true,state:"wander",dir:rand(0,Math.PI*2),think:rand(.5,3),attackWait:rand(.3,1.2),respawnAt:0,targetId:null};});
 const httpServer=http.createServer((req,res)=>{if(req.url==="/healthz"){res.writeHead(200,{"content-type":"application/json"});return res.end(JSON.stringify({ok:true,online:players.size,mobs:mobs.length,service:"legend-online-realtime"}));}res.writeHead(200,{"content-type":"text/plain; charset=utf-8"});res.end("Aden Legend Online authoritative world server");});
 const wss=new WebSocketServer({server:httpServer,path:"/ws",maxPayload:4096});
 function safeName(v){const n=String(v||"冒險者").replace(/[<>\u0000-\u001f]/g,"").trim().slice(0,14);return n||"冒險者";}
@@ -16,6 +18,7 @@ function broadcast(data){const s=JSON.stringify(data);for(const p of players.val
 function findPlayer(id){return players.get(id);}
 function moveToward(m,tx,ty,dt,speed){const dx=tx-m.x,dy=ty-m.y,l=Math.hypot(dx,dy);if(l<.03)return;const a=Math.min(l,speed*dt);m.x+=dx/l*a;m.y+=dy/l*a;}
 function updateAI(dt,now){
+ for(const p of players.values())if(p.animState==="hurt"&&p.hurtUntil&&now>p.hurtUntil)p.animState="idle";
  for(const m of mobs){
   if(!m.alive){if(now>=m.respawnAt){m.alive=true;m.hp=m.maxHp;m.x=m.homeX;m.y=m.homeY;m.state="wander";m.targetId=null;m.think=1;}continue;}
   m.think-=dt;m.attackWait-=dt;
@@ -25,7 +28,7 @@ function updateAI(dt,now){
   if(target){
    const d=dist(m,target);m.state=d<=m.range?"attack":"chase";
    if(d>m.range)moveToward(m,target.x,target.y,dt,m.speed);
-   else if(m.attackWait<=0){target.hp=Math.max(0,target.hp-m.atk);target.animState="hurt";m.attackWait=1.35;if(target.hp<=0){target.x=0;target.y=0;target.hp=target.maxHp;target.gold=Math.floor(target.gold*.9);m.targetId=null;}}
+   else if(m.attackWait<=0){target.hp=Math.max(0,target.hp-m.atk);target.animState="hurt";target.hurtUntil=now+320;m.attackWait=1.35;if(target.hp<=0){target.x=0;target.y=0;target.hp=target.maxHp;target.gold=Math.floor(target.gold*.9);m.targetId=null;}}
   }else{
    m.targetId=null;
    if(m.state==="chase"||m.state==="attack")m.state="return";
