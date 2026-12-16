@@ -37,7 +37,7 @@ function updateAI(dt,now){
   }
  }
 }
-function grantXP(p,n){p.xp+=n;while(p.xp>=p.level*100){p.xp-=p.level*100;p.level++;p.maxHp+=18;p.maxMp+=5;p.hp=p.maxHp;p.mp=p.maxMp;p.atk+=3;p.def++;}}
+function grantXP(p,n){p.xp+=n;while(p.xp>=p.level*100){p.xp-=p.level*100;p.level++;p.maxHp+=18;p.maxMp+=5;p.hp=p.maxHp;p.mp=p.maxMp;p.atk+=3;p.def++;p.baseDef=p.def;}}
 function attack(p,m,skill=false){
  const now=Date.now(),range={mage:2.2,archer:2.2,rogue:2,cleric:2.2,guardian:2,knight:2.2}[p.classId]||2.2;
  const skillRange={mage:7,archer:8,rogue:2.5,cleric:6,guardian:2.5,knight:2.5}[p.classId]||6;
