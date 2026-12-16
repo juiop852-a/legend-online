@@ -98,7 +98,39 @@ function equip(item){const old=state.equipment[item.slot];if(old)state.inventory
 function unequip(slot){const item=state.equipment[slot];if(!item)return;state.inventory.push(item);state.equipment[slot]=null;if(slot==='weapon')attachWeapon();applyGearLook();updateUI()}
 function renderInventory(){const g=$('inventoryGrid');g.innerHTML='';for(let i=0;i<40;i++){const item=state.inventory[i],cell=document.createElement('button');cell.className='invCell'+(item?' rarity-'+item.rarity:'');cell.innerHTML=item?item.icon+'<small>+'+item.plus+'</small>':'';cell.title=item?.name||'空格';cell.onclick=()=>{if(!item)return;showTip(item);if(item.slot)equip(item)};g.append(cell)}}
 function showTip(item){$('itemTip').innerHTML='<b class="rarity-'+item.rarity+'">'+item.name+'</b> · '+rarityNames[item.rarity]+'<br>部位：'+item.slot+'　攻擊 +'+item.atk+'　防禦 +'+item.def+'<br>點擊物品即可裝備；同部位原裝備會放回背包。'}
-function attachWeapon(){if(!player)return;const old=player.getObjectByName('equippedWeapon');if(old)old.parent.remove(old);const item=state.equipment.weapon;if(!item)return;const grp=new THREE.Group();grp.name='equippedWeapon';const blade=new THREE.Mesh(new THREE.BoxGeometry(.1,.95,.045),new THREE.MeshStandardMaterial({color:item.rarity==='legendary'?0xffb13b:0xc8d4dd,metalness:.9,roughness:.18,emissive:0x282018}));blade.position.y=.55;const guard=new THREE.Mesh(new THREE.BoxGeometry(.55,.09,.12),material(0x9a7136,.35,.8));guard.position.y=.08;const grip=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.35,8),material(0x38251a));grip.position.y=-.12;grp.add(blade,guard,grip);let hand=null;player.traverse(o=>{if(o.isBone&&/hand.?r|r.?hand|right.?hand/i.test(o.name))hand=o});if(hand){hand.add(grp);grp.position.set(0,0,0)}else{grp.position.set(.48,.9,.08);player.add(grp)}}
+function attachWeapon(){
+ if(!player)return;const old=player.getObjectByName('equippedWeapon');if(old)old.parent.remove(old);
+ const grp=new THREE.Group();grp.name='equippedWeapon';const cls=state.class;
+ const steel=new THREE.MeshStandardMaterial({color:0xc8d3d8,metalness:.88,roughness:.2});
+ const gold=new THREE.MeshStandardMaterial({color:0xa77b3e,metalness:.82,roughness:.25});
+ const wood=new THREE.MeshStandardMaterial({color:0x49301d,roughness:.85});
+ const crystal=new THREE.MeshStandardMaterial({color:cls==='mage'?0x68baff:0xf0d18b,emissive:cls==='mage'?0x1d65b5:0x8b5a18,emissiveIntensity:1.6,metalness:.25,roughness:.2});
+ const mesh=(geo,mat,pos,rot)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;grp.add(m);return m};
+ if(cls==='mage'||cls==='cleric'){
+  mesh(new THREE.CylinderGeometry(.045,.065,1.45,10),wood,[0,.65,0]);
+  mesh(new THREE.TorusGeometry(.14,.035,8,20),gold,[0,1.36,0],[Math.PI/2,0,0]);
+  mesh(new THREE.OctahedronGeometry(.17,1),crystal,[0,1.52,0]);
+  mesh(new THREE.ConeGeometry(.09,.2,8),gold,[0,1.22,0]);
+ }else if(cls==='archer'){
+  mesh(new THREE.TorusGeometry(.42,.045,8,28,Math.PI),wood,[0,.58,0],[0,0,Math.PI/2]);
+  const stringGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,.16,0),new THREE.Vector3(0,1,0)]);
+  grp.add(new THREE.Line(stringGeo,new THREE.LineBasicMaterial({color:0xd8c9a8})));
+  mesh(new THREE.BoxGeometry(.045,.75,.05),gold,[0,.58,.025]);
+ }else if(cls==='rogue'){
+  for(const side of [-1,1]){mesh(new THREE.BoxGeometry(.075,.58,.045),steel,[side*.1,.48,0],[0,0,side*-.12]);mesh(new THREE.BoxGeometry(.22,.055,.08),gold,[side*.1,.18,0]);mesh(new THREE.CylinderGeometry(.035,.035,.2,8),wood,[side*.1,.06,0]);}
+ }else if(cls==='guardian'){
+  mesh(new THREE.CylinderGeometry(.34,.3,.12,8),steel,[0,.55,0],[Math.PI/2,0,0]);
+  mesh(new THREE.CylinderGeometry(.22,.22,.04,6),gold,[0,.55,.08],[Math.PI/2,0,0]);
+  mesh(new THREE.OctahedronGeometry(.12),crystal,[0,.55,.12]);
+ }else{
+  mesh(new THREE.BoxGeometry(.12,.95,.055),steel,[0,.62,0]);
+  mesh(new THREE.ConeGeometry(.11,.32,4),steel,[0,1.24,0]);
+  mesh(new THREE.BoxGeometry(.48,.08,.12),gold,[0,.17,0]);
+  mesh(new THREE.CylinderGeometry(.065,.065,.3,8),wood,[0,.02,0]);
+ }
+ let hand=null;player.traverse(o=>{if(o.isBone&&/hand.?r|r.?hand|right.?hand/i.test(o.name))hand=o});
+ if(hand){hand.add(grp);grp.position.set(0,0,0)}else{grp.position.set(.48,.9,.08);player.add(grp)}
+}
 function addClassArmorArt(){
  if(!player)return;
  const previous=player.getObjectByName('classArmorArt');if(previous)player.remove(previous);
