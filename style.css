@@ -81,3 +81,6 @@ canvas{image-rendering:auto}
 footer{color:#9c8a68}
 @media(max-width:1050px){.layout{grid-template-columns:190px minmax(0,1fr)}}
 @media(max-width:700px){.topbar{height:auto;min-height:60px;gap:8px}.brand{font-size:19px}.top-resources{gap:6px;font-size:10px}.top-resources span:not(.server){padding:5px 7px}.layout{display:flex;flex-direction:column}.game{order:0}.character{order:1}.side{order:2}.map-title{font-size:8px}}
+
+#miniMap{position:absolute;top:9px;right:10px;width:150px;height:112px;z-index:3;border:1px solid #c3a36b;background:#101710d9;box-shadow:0 3px 15px #000b;pointer-events:none}
+@media(max-width:700px){#miniMap{width:105px;height:78px}.map-title{max-width:42%;white-space:nowrap;overflow:hidden}}
