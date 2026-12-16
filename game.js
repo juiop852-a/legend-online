@@ -9,8 +9,8 @@ const classes={
  guardian:{name:'守衛者',tag:'鋼鐵壁壘',hp:155,mp:35,atk:16,def:10,icon:'⬟',desc:'重裝防禦專家，能承受大量傷害。'},
  knight:{name:'騎士',tag:'王國戰刃',hp:140,mp:40,atk:20,def:8,icon:'♜',desc:'精通近戰武技，攻守兼備的戰士。'}
 };
-let currentClass='knight';
-let player={name:'冒險者',classId:'knight',x:0,y:0,hp:140,maxHp:140,mp:25,maxMp:25,level:1,xp:0,gold:0,potions:3,atk:15,def:8};
+let currentClass='mage';
+let player={name:'冒險者',classId:'mage',x:0,y:0,hp:88,maxHp:88,mp:100,maxMp:100,level:1,xp:0,gold:0,potions:3,atk:21,def:2};
 let mobs=[],keys={},selected=null,resting=false,lastRegen=0,lastFrame=0,attackCooldown=0,moveTarget=null,worldOnline=false,facing=2,animState='idle',animClock=0;
 const WORLD={minX:-35,maxX:35,minY:-35,maxY:35};
 const trees=[];
@@ -99,7 +99,7 @@ function hitPlayer(m){animState='hurt';setTimeout(()=>{if(animState==='hurt')ani
 function attack(skill=false){
  let m=selected&&selected.alive?selected:nearest();if(!m){notify('附近沒有可攻擊的怪物');return;}
  if(dist(m,player)> (skill?5:1.65)){notify('距離太遠，請靠近怪物');return;}
- if(worldOnline){animState='attack';window.dispatchEvent(new CustomEvent('aden-attack-request',{detail:{targetId:m.id,skill}}));return;}
+ if(worldOnline){animState='attack';setTimeout(()=>{if(animState==='attack')animState='idle';},360);window.dispatchEvent(new CustomEvent('aden-attack-request',{detail:{targetId:m.id,skill}}));return;}
  if(skill){if(player.mp<8){notify('魔力不足');return;}player.mp-=8;}
  const damage=player.atk+(skill?Math.floor(player.atk*.9):Math.floor(Math.random()*5));m.hp-=damage;m.flash=.15;
  log((skill?'強力攻擊':'攻擊')+m.name+'，造成 '+damage+' 點傷害。');
@@ -149,7 +149,7 @@ function update(dt,now){
  if(selected&&selected.alive&&dist(selected,player)<1.55&&attackCooldown<=0){attackCooldown=1.05;attack(false);}
  if(resting){player.hp=Math.min(player.maxHp,player.hp+dt*2);player.mp=Math.min(player.maxMp,player.mp+dt*2);}
  else if(now-lastRegen>5000){lastRegen=now;player.mp=Math.min(player.maxMp,player.mp+1);}
- if(dx||dy){facing=Math.round((Math.atan2(dy,dx)+Math.PI*2)%(Math.PI*2)/(Math.PI/4))%8;}animClock+=dt;window.dispatchEvent(new CustomEvent('aden-player-position',{detail:{x:player.x,y:player.y,name:player.name,classId:currentClass,facing,animState}}));
+ if(dx||dy){facing=Math.round((Math.atan2(dx,-dy)+Math.PI*2)%(Math.PI*2)/(Math.PI/4))%8;}animClock+=dt;window.dispatchEvent(new CustomEvent('aden-player-position',{detail:{x:player.x,y:player.y,name:player.name,classId:currentClass,facing,animState}}));
 }
 function loop(now){const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;update(dt,now);render();requestAnimationFrame(loop);}
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(document.activeElement&&['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;keys[k]=true;if(k===' '){attack();}});
