@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>亞丁傳說 Online</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+<header class="topbar"><div class="brand">⚔ 亞丁傳說 <span>ONLINE</span></div><div class="server"><i></i> 伺服器：亞丁 01　|　狀態：單機測試版</div></header>
+<main class="layout">
+<aside class="panel character">
+  <h2>角色資訊</h2><div class="avatar">🛡️</div><div class="charname" id="charName">見習騎士</div>
+  <div class="level">等級 <b id="level">1</b></div>
+  <div class="stat"><span>生命</span><div class="bar"><i id="hpbar"></i></div><small id="hptext">100 / 100</small></div>
+  <div class="stat"><span>魔力</span><div class="bar mana"><i id="mpbar"></i></div><small id="mptext">30 / 30</small></div>
+  <div class="stat"><span>經驗</span><div class="bar exp"><i id="xpbar"></i></div><small id="xptext">0 / 100</small></div>
+  <div class="stats"><div>攻擊 <b id="atk">12</b></div><div>防禦 <b id="def">3</b></div><div>金幣 <b id="gold">0</b></div></div>
+  <button id="potion">使用治癒藥水（<span id="potions">3</span>）</button>
+  <button class="secondary" id="reset">重新開始</button>
+</aside>
+<section class="game panel">
+  <div class="gamehead"><div><b>說話之島・南方草原</b><small>安全區外　建議等級 1–5</small></div><div class="coords" id="coords">座標：12, 08</div></div>
+  <div id="worldWrap"><canvas id="world" width="960" height="600" aria-label="遊戲地圖"></canvas>
+   <div class="help">W A S D / 方向鍵 移動　｜　點擊怪物攻擊　｜　靠近怪物自動交戰</div>
+   <div class="notice" id="notice">歡迎來到亞丁世界！擊敗史萊姆來提升等級。</div>
+  </div>
+  <div class="actions"><button id="attack">⚔ 普通攻擊</button><button id="skill">✦ 強力斬擊（MP 8）</button><button id="rest" class="secondary">坐下休息</button></div>
+</section>
+<aside class="panel side">
+ <h2>附近生物</h2><div id="moblist" class="moblist"></div>
+ <h2>背包</h2><div class="inventory"><div>🧪 治癒藥水 <b id="invpot">3</b></div><div>🪙 金幣 <b id="invgold">0</b></div><div>🗡️ 生鏽短劍 <b>裝備中</b></div></div>
+ <h2>冒險紀錄</h2><div id="log" class="log"></div>
+</aside>
+</main><footer>亞丁傳說 Online · Prototype 0.1　|　目前為瀏覽器本機遊戲原型，尚未啟用多人伺服器與帳號儲存。</footer>
+</div><script src="/game.js"></script>
+</body></html>
