@@ -70,6 +70,24 @@ function drawTree(t){const p=screen(t.x,t.y);if(p.x<-70||p.x>W+70||p.y<-90||p.y>
 
 // Runtime sprite-sheet builder: 6 classes × 8 directions × 4 actions × 4 frames.
 const heroSpriteCache=new Map(),monsterSpriteCache=new Map();
+const heroPortraitAtlas=new Image();heroPortraitAtlas.src='/assets/class_portraits_atlas.webp';
+function drawHeroArtwork(targetCtx,classId,action,dir,x,y,scale=1,clock=0){
+ const index={mage:0,archer:1,rogue:2,cleric:3,guardian:4,knight:5}[classId]??0;
+ if(!heroPortraitAtlas.complete||!heroPortraitAtlas.naturalWidth){return false;}
+ const frame=Math.floor(clock*10)%4,walk=action==='walk',attack=action==='attack',hurt=action==='hurt',dead=action==='death'||action==='dead';
+ const bounce=walk?[0,-2,0,1][frame]:0,lunge=attack?[0,2,5,1][frame]:0,tilt=dead?[0,.12,.48,1.18][frame]:hurt?-.08:walk?[0,.025,0,-.025][frame]:0;
+ targetCtx.save();targetCtx.translate(x+lunge,y+bounce);targetCtx.rotate(tilt);
+ if(dir===1||dir===2||dir===3)targetCtx.scale(-1,1);
+ if(dead)targetCtx.globalAlpha=[1,.9,.76,.58][frame];
+ targetCtx.shadowColor='rgba(0,0,0,.65)';targetCtx.shadowBlur=8;
+ targetCtx.drawImage(heroPortraitAtlas,(index%3)*96,Math.floor(index/3)*128,96,128,-34*scale,-84*scale,68*scale,88*scale);
+ targetCtx.shadowBlur=0;
+ if(hurt){targetCtx.globalAlpha=.35;targetCtx.fillStyle='#ff3447';targetCtx.fillRect(-34*scale,-84*scale,68*scale,88*scale);}
+ if(attack){targetCtx.globalAlpha=.8;targetCtx.strokeStyle=classId==='mage'||classId==='cleric'?'#a9dfff':'#f2d18b';targetCtx.lineWidth=2;targetCtx.beginPath();targetCtx.arc(0,-40*scale,(18+frame*4)*scale,-1.1,.9);targetCtx.stroke();}
+ if(dead){targetCtx.globalAlpha=.25;targetCtx.fillStyle='#08090c';targetCtx.fillRect(-30*scale,-5*scale,60*scale,8*scale);}
+ targetCtx.restore();return true;
+}
+
 function getHeroFrame(classId,action,dir,frame){
  const key=classId+'_'+action+'_'+dir+'_'+frame;if(heroSpriteCache.has(key))return heroSpriteCache.get(key);
  const c=document.createElement('canvas');c.width=48;c.height=64;const g=c.getContext('2d'),p=classes[classId]||classes.mage;
@@ -101,7 +119,7 @@ function getHeroFrame(classId,action,dir,frame){
  if(dead){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-18,-4,36,7);}
  g.restore();heroSpriteCache.set(key,c);return c;
 }
-window.adenDrawHeroSprite=(targetCtx,classId,state,dir,x,y,scale=1)=>{const f=Math.floor(performance.now()/90)%4,action=state==='dead'?'death':state||'idle',s=getHeroFrame(classId||'mage',action,Math.max(0,Math.min(7,dir||0)),f);targetCtx.drawImage(s,x-24*scale,y-61*scale,48*scale,64*scale);};
+window.adenDrawHeroSprite=(targetCtx,classId,state,dir,x,y,scale=1)=>{const action=state==='dead'?'death':state||'idle';if(!drawHeroArtwork(targetCtx,classId,action,Math.max(0,Math.min(7,dir||0)),x,y,scale,animClock)) {const f=Math.floor(performance.now()/90)%4,s=getHeroFrame(classId||'mage',action,Math.max(0,Math.min(7,dir||0)),f);targetCtx.drawImage(s,x-24*scale,y-61*scale,48*scale,64*scale);}};
 function getMonsterFrame(kind,state,dir,frame){
  const key=kind+'_'+state+'_'+dir+'_'+frame;if(monsterSpriteCache.has(key))return monsterSpriteCache.get(key);
  const c=document.createElement('canvas');c.width=48;c.height=48;const g=c.getContext('2d');
@@ -132,8 +150,7 @@ function pixelPlayer(){
  const p=screen(player.x,player.y),moving=!!(keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright||moveTarget);
  if(animState==='idle'||animState==='walk')animState=moving?'walk':'idle';
  const state=animState==='dead'?'death':animState,frame=Math.floor(animClock*(state==='walk'?9:state==='attack'?12:6))%4;
- const sprite=getHeroFrame(currentClass,state,facing,frame);
- ctx.drawImage(sprite,Math.round(p.x-24),Math.round(p.y-61),48,64);
+ if(!drawHeroArtwork(ctx,currentClass,state,facing,Math.round(p.x),Math.round(p.y+2),1.08,animClock)){const sprite=getHeroFrame(currentClass,state,facing,frame);ctx.drawImage(sprite,Math.round(p.x-24),Math.round(p.y-61),48,64);}
  ctx.textAlign='center';ctx.font='bold 11px sans-serif';ctx.fillStyle='#f7e3ad';ctx.strokeStyle='#21190f';ctx.lineWidth=3;ctx.strokeText(player.name,p.x,p.y-66);ctx.fillText(player.name,p.x,p.y-66);
 }
 function drawMinimap(){const mini=$('miniMap');if(!mini)return;const mctx=mini.getContext('2d');mctx.clearRect(0,0,150,112);mctx.fillStyle='#1a2b20';mctx.fillRect(0,0,150,112);mctx.strokeStyle='#6d8050';mctx.strokeRect(1,1,148,110);mctx.fillStyle='#426f70';mctx.beginPath();mctx.ellipse(112,30,19,8,-.25,0,Math.PI*2);mctx.fill();mctx.fillStyle='#8a7954';mctx.fillRect(14,65,122,5);mctx.fillStyle='#517d45';trees.forEach(t=>{const x=75+(t.x-player.x)*1.8,y=56+(t.y-player.y)*1.25;if(x>3&&x<147&&y>3&&y<109){mctx.fillStyle='#345a35';mctx.fillRect(x,y,2,2);}});mobs.filter(m=>m.alive).forEach(m=>{const x=75+(m.x-player.x)*1.8,y=56+(m.y-player.y)*1.25;if(x>3&&x<147&&y>3&&y<109){mctx.fillStyle=m.kind==='wolf'?'#d8d3bd':'#d6a45d';mctx.fillRect(x-1,y-1,3,3);}});mctx.fillStyle='#f4df9b';mctx.beginPath();mctx.arc(75,56,3.5,0,Math.PI*2);mctx.fill();mctx.strokeStyle='#1b1710';mctx.stroke();}
