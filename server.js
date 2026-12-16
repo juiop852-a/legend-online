@@ -13,7 +13,7 @@ const mobs=Array.from({length:30},(_,i)=>{const t=monsterTypes[i%monsterTypes.le
 const httpServer=http.createServer((req,res)=>{if(req.url==="/healthz"){res.writeHead(200,{"content-type":"application/json"});return res.end(JSON.stringify({ok:true,online:players.size,mobs:mobs.length,service:"legend-online-realtime"}));}res.writeHead(200,{"content-type":"text/plain; charset=utf-8"});res.end("Aden Legend Online authoritative world server");});
 const wss=new WebSocketServer({server:httpServer,path:"/ws",maxPayload:4096});
 function safeName(v){const n=String(v||"冒險者").replace(/[<>\u0000-\u001f]/g,"").trim().slice(0,14);return n||"冒險者";}
-function snap(){return{type:"state",online:players.size,players:[...players.values()].map(p=>({id:p.id,name:p.name,x:p.x,y:p.y,classId:p.classId,hp:p.hp,maxHp:p.maxHp,mp:p.mp,maxMp:p.maxMp,gold:p.gold,xp:p.xp,level:p.level,atk:p.atk,def:p.def,animState:p.animState,facing:p.facing})),mobs:mobs.map(m=>({id:m.id,name:m.name,kind:m.kind,x:m.x,y:m.y,hp:m.hp,maxHp:m.maxHp,alive:m.alive,state:m.state,facing:m.facing||0}))};}
+function snap(){return{type:"state",online:players.size,players:[...players.values()].map(p=>({id:p.id,name:p.name,x:p.x,y:p.y,classId:p.classId,hp:p.hp,maxHp:p.maxHp,mp:p.mp,maxMp:p.maxMp,gold:p.gold,xp:p.xp,level:p.level,atk:p.atk,def:p.def,animState:p.animState,facing:p.facing})),mobs:mobs.map(m=>({id:m.id,name:m.name,kind:m.kind,x:m.x,y:m.y,hp:m.hp,maxHp:m.maxHp,alive:m.alive,state:m.state,facing:m.facing||0,flash:m.lastHit&&Date.now()-m.lastHit<260?0.26-(Date.now()-m.lastHit)/1000:0}))};}
 function broadcast(data){const s=JSON.stringify(data);for(const p of players.values())if(p.ws.readyState===WebSocket.OPEN)p.ws.send(s);}
 function findPlayer(id){return players.get(id);}
 function moveToward(m,tx,ty,dt,speed){const dx=tx-m.x,dy=ty-m.y,l=Math.hypot(dx,dy);if(l<.03)return;const a=Math.min(l,speed*dt);m.x+=dx/l*a;m.y+=dy/l*a;m.facing=(Math.round((Math.atan2(dx,-dy)+Math.PI*2)%(Math.PI*2)/(Math.PI/4)))%8;}
@@ -33,7 +33,7 @@ function updateAI(dt,now){
    m.targetId=null;
    if(m.state==="chase"||m.state==="attack")m.state="return";
    if(m.state==="return"){if(Math.hypot(m.x-m.homeX,m.y-m.homeY)<.3){m.state="wander";m.think=rand(1,3);}else moveToward(m,m.homeX,m.homeY,dt,m.speed*1.2);}
-   else{if(m.think<=0){m.dir=rand(0,Math.PI*2);m.think=rand(1.5,4);}const nx=m.x+Math.cos(m.dir)*m.speed*.35*dt,ny=m.y+Math.sin(m.dir)*m.speed*.35*dt;if(Math.abs(nx-m.homeX)<5&&Math.abs(ny-m.homeY)<5){m.x=nx;m.y=ny;}else m.state="return";}
+   else{if(m.think<=0){m.dir=rand(0,Math.PI*2);m.think=rand(1.5,4);}const nx=m.x+Math.cos(m.dir)*m.speed*.35*dt,ny=m.y+Math.sin(m.dir)*m.speed*.35*dt;if(Math.abs(nx-m.homeX)<5&&Math.abs(ny-m.homeY)<5){m.x=nx;m.y=ny;m.facing=(Math.round((Math.atan2(Math.cos(m.dir),-Math.sin(m.dir))+Math.PI*2)%(Math.PI*2)/(Math.PI/4)))%8;}else m.state="return";}
   }
  }
 }
