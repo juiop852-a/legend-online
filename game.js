@@ -208,8 +208,8 @@ function update(dt,now){
  if(!worldOnline)updateAI(dt,now);
  attackCooldown-=dt;
  if(autoHunt&&(!selected||!selected.alive)){selected=nearest();}if(autoHunt&&selected&&selected.alive){if(dist(selected,player)>1.8){moveTarget={x:selected.x,y:selected.y};}else if(attackCooldown<=0){attackCooldown=1.05;attack(false);}}else if(selected&&selected.alive&&dist(selected,player)<1.55&&attackCooldown<=0){attackCooldown=1.05;attack(false);}
- if(player.hp<=0){moveTarget=null;keys={};}if(resting){player.hp=Math.min(player.maxHp,player.hp+dt*2);player.mp=Math.min(player.maxMp,player.mp+dt*2);}
- else if(now-lastRegen>5000){lastRegen=now;player.mp=Math.min(player.maxMp,player.mp+1);}
+ if(player.hp<=0){moveTarget=null;keys={};}if(resting&&!worldOnline){player.hp=Math.min(player.maxHp,player.hp+dt*2);player.mp=Math.min(player.maxMp,player.mp+dt*2);}
+ else if(!worldOnline&&now-lastRegen>5000){lastRegen=now;player.mp=Math.min(player.maxMp,player.mp+1);}
  if(dx||dy){facing=Math.round((Math.atan2(dx,-dy)+Math.PI*2)%(Math.PI*2)/(Math.PI/4))%8;}animClock+=dt;window.dispatchEvent(new CustomEvent('aden-player-position',{detail:{x:player.x,y:player.y,name:player.name,classId:currentClass,facing,animState}}));
 }
 function loop(now){const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;update(dt,now);render();requestAnimationFrame(loop);}
@@ -218,8 +218,8 @@ window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 window.addEventListener('blur',()=>{keys={};});
 canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect(),sx=(e.clientX-r.left)*W/r.width,sy=(e.clientY-r.top)*H/r.height;let best=null,bestD=28;mobs.filter(m=>m.alive).forEach(m=>{const p=screen(m.x,m.y),d=Math.hypot(sx-p.x,sy-p.y);if(d<bestD){bestD=d;best=m;}});if(best){selected=best;moveTarget={x:best.x,y:best.y};notify('目標：'+best.name+'，正在接近');}else{const u=(sx-W/2)/32,v=(sy-H/2)/16,wx=player.x+(u+v)/2,wy=player.y+(v-u)/2;moveTarget={x:Math.max(-34,Math.min(34,wx)),y:Math.max(-34,Math.min(34,wy))};}});
 $('attack').onclick=()=>attack();$('skill').onclick=()=>attack(true);
-$('potion').onclick=()=>{if(!player.potions){notify('沒有治癒藥水了');return;}if(player.hp===player.maxHp){notify('生命值已滿');return;}player.potions--;let heal=Math.min(50,player.maxHp-player.hp);player.hp+=heal;notify('恢復 '+heal+' 點生命');updateUI();};
-$('rest').onclick=()=>{resting=true;notify('休息中：恢復生命與魔力');};$('autoHunt').onclick=()=>{autoHunt=!autoHunt;$('autoHunt').textContent='◎ 自動狩獵：'+(autoHunt?'開':'關');if(autoHunt){selected=nearest();notify('自動狩獵已啟動');}else{moveTarget=null;notify('自動狩獵已停止');}};
+$('potion').onclick=()=>{if(!player.potions){notify('沒有治癒藥水了');return;}if(player.hp===player.maxHp){notify('生命值已滿');return;}if(worldOnline){window.dispatchEvent(new CustomEvent('aden-potion-request'));return;}player.potions--;let heal=Math.min(50,player.maxHp-player.hp);player.hp+=heal;notify('恢復 '+heal+' 點生命');updateUI();};
+$('rest').onclick=()=>{resting=!resting;if(worldOnline)window.dispatchEvent(new CustomEvent('aden-rest-request',{detail:{resting}}));notify(resting?'休息中：恢復生命與魔力':'停止休息');};$('autoHunt').onclick=()=>{autoHunt=!autoHunt;$('autoHunt').textContent='◎ 自動狩獵：'+(autoHunt?'開':'關');if(autoHunt){selected=nearest();notify('自動狩獵已啟動');}else{moveTarget=null;notify('自動狩獵已停止');}};
 $('reset').onclick=()=>{const c=classes[currentClass];player={name:player.name,classId:currentClass,x:0,y:0,hp:c.hp,maxHp:c.hp,mp:c.mp,maxMp:c.mp,level:1,xp:0,gold:0,potions:3,atk:c.atk,def:c.def};spawn();selected=null;moveTarget=null;$('log').innerHTML='';log('新的冒險開始了。');updateUI();};
 function openCharacterCreator(){const modal=$('characterCreator');if(!modal)return;modal.classList.add('open');modal.setAttribute('aria-hidden','false');renderClassChoices();updatePreview();}
 function renderClassChoices(){const wrap=$('classChoices');if(!wrap)return;wrap.innerHTML=Object.entries(classes).map(([id,c],i)=>'<button type="button" class="class-choice '+(id===currentClass?'active':'')+'" data-class="'+id+'"><span class="class-portrait" style="background-image:url(/assets/class_portraits_atlas.webp);background-position:'+([0,50,100][i%3])+'% '+(i<3?0:100)+'%"></span><b>'+c.name+'</b><small>'+c.tag+'</small></button>').join('');wrap.querySelectorAll('[data-class]').forEach(btn=>btn.addEventListener('click',()=>{currentClass=btn.dataset.class;renderClassChoices();updatePreview();}));}
