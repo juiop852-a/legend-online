@@ -3,13 +3,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const $=id=>document.getElementById(id),scene=new THREE.Scene();
-scene.background=new THREE.Color(0x141a19);scene.fog=new THREE.FogExp2(0x171b19,.021);
+scene.background=new THREE.Color(0x303b3a);scene.fog=new THREE.FogExp2(0x303b3a,.014);
 const renderer=new THREE.WebGLRenderer({canvas:$('world3d'),antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.setClearColor(0x171b19,1);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.42;renderer.setClearColor(0x303b3a,1);
 const camera=new THREE.OrthographicCamera(-18,18,12,-12,.1,180);camera.position.set(24,31,24);camera.lookAt(0,0,0);
-const hemi=new THREE.HemisphereLight(0x9ba9b4,0x211b15,.92);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xd9c3a0,2.35);sun.position.set(-18,32,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;sun.shadow.bias=-.0002;scene.add(sun);
-const fill=new THREE.DirectionalLight(0x647c9c,.48);fill.position.set(20,14,-18);scene.add(fill);
+const hemi=new THREE.HemisphereLight(0xc7d9e8,0x514536,1.65);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffdfb4,2.8);sun.position.set(-18,32,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;sun.shadow.bias=-.0002;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x91b5d8,.85);fill.position.set(20,14,-18);scene.add(fill);
 const loader=new GLTFLoader(),clock=new THREE.Clock(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 loader.manager.onProgress=(url,loaded,total)=>{const pct=Math.min(94,Math.round(loaded/Math.max(total,1)*88)+6);const bar=$('bootProgress'),label=$('bootText');if(bar)bar.style.width=pct+'%';if(label)label.textContent='正在載入 3D 資產… '+loaded+'/'+total};
 loader.manager.onError=url=>{const label=$('bootText');if(label)label.textContent='部分素材載入失敗，正在啟用備援模型…'};
