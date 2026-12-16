@@ -128,5 +128,6 @@
     event.stopPropagation();
   });
 
+  window.addEventListener('aden-character-created',event=>{if(event.detail&&event.detail.name)send({type:'join',name:event.detail.name});});
   connect();
 })();
