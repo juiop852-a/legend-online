@@ -13,5 +13,5 @@ function connect(){statusNode.textContent="連線中…";socket=new WebSocket(RE
 window.addEventListener("aden-player-position",e=>{lastPosition=e.detail;const now=performance.now();if(now-lastPos>90){lastPos=now;send({type:"position",x:e.detail.x,y:e.detail.y,facing:e.detail.facing,animState:e.detail.animState});renderPlayers();}});
 function sendChat(){const t=input.value.trim();if(!t)return;send({type:"chat",text:t});input.value="";input.focus();}
 document.getElementById("chatSend").addEventListener("click",sendChat);input.addEventListener("keydown",e=>{if(e.key==="Enter")sendChat();e.stopPropagation();});
-window.addEventListener("aden-character-created",e=>{if(e.detail&&e.detail.name){lastCharacter=e.detail;send({type:"join",...lastCharacter});}});window.addEventListener("aden-attack-request",e=>send({type:"attack",targetId:e.detail.targetId,skill:e.detail.skill}));connect();
+window.addEventListener("aden-character-created",e=>{if(e.detail&&e.detail.name){lastCharacter=e.detail;send({type:"join",...lastCharacter});}});window.addEventListener("aden-attack-request",e=>send({type:"attack",targetId:e.detail.targetId,skill:e.detail.skill}));window.addEventListener("aden-potion-request",()=>send({type:"potion"}));window.addEventListener("aden-rest-request",e=>send({type:"rest",resting:!!e.detail.resting}));connect();
 })();
