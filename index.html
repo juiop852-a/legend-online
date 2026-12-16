@@ -33,5 +33,24 @@
  <h2>冒險紀錄</h2><div id="log" class="log"></div>
 </aside>
 </main><footer>亞丁傳說 Online · Prototype 0.2　|　即時玩家位置與世界聊天已接上伺服器；角色進度與戰鬥目前仍為本機測試。</footer>
-</div><script src="/game.js"></script><script src="/multiplayer.js"></script>
+</div>
+<div class="character-creator open" id="characterCreator" aria-hidden="false">
+ <div class="creator-backdrop"></div>
+ <section class="creator-panel">
+  <div class="creator-title"><span>✦</span><div><small>ADEN LEGEND · CHARACTER FORGE</small><h1>建立你的傳奇</h1></div><span>✦</span></div>
+  <p class="creator-subtitle">選擇你的職業，踏上亞丁大陸的冒險旅程</p>
+  <div class="creator-layout">
+   <div class="creator-left"><div class="class-label">選擇職業 <small>CHOOSE YOUR CLASS</small></div><div class="class-choices" id="classChoices"></div>
+    <div class="class-description"><div class="preview-avatar knight" id="previewAvatar">♜</div><div><h2 id="previewName">騎士</h2><span id="previewTag">前線守護者</span><p id="previewDesc"></p></div></div>
+    <div class="preview-stats" id="previewStats"></div>
+   </div>
+   <div class="creator-right"><div class="hero-stage"><div class="hero-halo"></div><div class="hero-crest">✦</div><div class="hero-silhouette" id="heroSilhouette"><div class="hero-cape"></div><div class="hero-body"></div><div class="hero-head"></div><div class="hero-weapon"></div></div><div class="hero-caption">THE CHOSEN ONE</div></div>
+    <label class="name-label" for="characterName">角色名稱</label><input id="characterName" maxlength="12" placeholder="輸入你的英雄名稱" value="冒險者">
+    <button id="createCharacter" class="create-hero">進入亞丁世界 <span>➜</span></button>
+   </div>
+  </div>
+  <div class="creator-footer">每個職業都有獨特能力。角色資料目前儲存在本次遊戲工作階段。</div>
+ </section>
+</div>
+<script src="/game.js"></script><script src="/multiplayer.js"></script>
 </body></html>
