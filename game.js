@@ -11,7 +11,7 @@ const classes={
 };
 let currentClass='mage';
 let player={name:'冒險者',classId:'mage',x:0,y:0,hp:88,maxHp:88,mp:100,maxMp:100,level:1,xp:0,gold:0,potions:3,atk:21,def:2};
-let mobs=[],keys={},selected=null,resting=false,lastRegen=0,lastFrame=0,attackCooldown=0,moveTarget=null,worldOnline=false,facing=2,animState='idle',animClock=0;
+let mobs=[],keys={},selected=null,resting=false,lastRegen=0,lastFrame=0,attackCooldown=0,moveTarget=null,worldOnline=false,facing=2,animState='idle',animClock=0,autoHunt=false,kills=0;
 const WORLD={minX:-35,maxX:35,minY:-35,maxY:35};
 const trees=[];
 for(let y=-30;y<=30;y+=5)for(let x=-30;x<=30;x+=5)if(Math.sin(x*12.3+y*7.1)>.15 && !(Math.abs(x)<7&&Math.abs(y)<7))trees.push({x:x+Math.sin(y)*1.4,y:y+Math.cos(x)*1.4,r:.48});
@@ -28,16 +28,38 @@ spawn();
 function screen(x,y){return {x:W/2+(x-player.x-y+player.y)*32,y:H/2+(x-player.x+y-player.y)*16};}
 function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}}
 function drawGround(){
- ctx.fillStyle='#17231a';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#17251b';ctx.fillRect(0,0,W,H);
  const cx=Math.floor(player.x),cy=Math.floor(player.y);
- for(let y=cy-19;y<=cy+19;y++)for(let x=cx-23;x<=cx+23;x++){
-  const p=screen(x,y),seed=Math.abs((x*17+y*31+400)%17),colors=['#496d40','#527846','#45683d','#5a7e4b','#4b7043'];
-  poly([{x:p.x,y:p.y},{x:p.x+32,y:p.y+16},{x:p.x,y:p.y+32},{x:p.x-32,y:p.y+16}],colors[seed%5],'#2d4a32');
-  if(seed%6===0){ctx.fillStyle='#91a35a';ctx.fillRect(p.x+5,p.y+10,2,2);ctx.fillRect(p.x-10,p.y+14,2,2);}
+ for(let y=cy-21;y<=cy+21;y++)for(let x=cx-25;x<=cx+25;x++){
+  const p=screen(x,y),seed=Math.abs((x*37+y*71+900)%29),colors=['#496c40','#527746','#45663b','#5b7d4b','#4b7042','#41623b'];
+  poly([{x:p.x,y:p.y},{x:p.x+32,y:p.y+16},{x:p.x,y:p.y+32},{x:p.x-32,y:p.y+16}],colors[seed%colors.length],'#2c4930');
+  if(seed%5===0){ctx.fillStyle='#a0ad64';ctx.fillRect(p.x+5,p.y+10,2,2);ctx.fillRect(p.x-10,p.y+14,2,2);}
+  if(seed%13===0){ctx.fillStyle='#d9c07b';ctx.fillRect(p.x+1,p.y+7,3,3);ctx.fillStyle='#d98d88';ctx.fillRect(p.x-12,p.y+12,2,2);}
  }
- // shallow stream and ancient path
- const pond=screen(10,-8);ctx.fillStyle='#426f70';ctx.beginPath();ctx.ellipse(pond.x,pond.y,94,35,-.25,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#789c91';ctx.lineWidth=2;ctx.stroke();
- for(let i=-12;i<13;i++){const p=screen(i*.8,5+Math.sin(i*.4)*.5);ctx.fillStyle='#887b5a';ctx.fillRect(p.x-3,p.y-2,6,4);}
+ // winding old cobblestone road
+ for(let i=-20;i<=20;i++){const x=i*.78,y=5+Math.sin(i*.19)*2.1,p=screen(x,y);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.28);ctx.fillStyle='#786f58';ctx.fillRect(-15,-5,29,10);ctx.fillStyle='#9b8c6b';ctx.fillRect(-11,-4,7,3);ctx.fillRect(1,0,10,3);ctx.restore();}
+ // moonlit pond with reeds
+ const pond=screen(10,-8);ctx.fillStyle='#172d34';ctx.beginPath();ctx.ellipse(pond.x,pond.y,100,38,-.25,0,Math.PI*2);ctx.fill();ctx.fillStyle='#477f80';ctx.beginPath();ctx.ellipse(pond.x-4,pond.y-2,88,29,-.25,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#8bb4a0';ctx.lineWidth=2;ctx.stroke();
+ for(let i=0;i<9;i++){const p=screen(7+i*.8,-10+Math.sin(i)*1.2);ctx.strokeStyle='#718b4d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-4,p.y-13);ctx.stroke();}
+}
+function drawHouse(x,y,label,roof){
+ const p=screen(x,y);if(p.x<-150||p.x>W+150||p.y<-130||p.y>H+130)return;
+ ctx.fillStyle='#11150f66';ctx.beginPath();ctx.ellipse(p.x,p.y+8,59,18,0,0,Math.PI*2);ctx.fill();
+ poly([{x:p.x-42,y:p.y-30},{x:p.x,y:p.y-8},{x:p.x+42,y:p.y-30},{x:p.x,y:p.y-52}], '#8c7958','#332a20');
+ poly([{x:p.x-42,y:p.y-30},{x:p.x,y:p.y-8},{x:p.x,y:p.y+26},{x:p.x-42,y:p.y+3}], '#66503b','#30251d');
+ poly([{x:p.x,y:p.y-8},{x:p.x+42,y:p.y-30},{x:p.x+42,y:p.y+3},{x:p.x,y:p.y+26}], '#4b3a2d','#30251d');
+ poly([{x:p.x-49,y:p.y-31},{x:p.x,y:p.y-62},{x:p.x+49,y:p.y-31},{x:p.x,y:p.y-4}],roof,'#d0ae6b');
+ ctx.strokeStyle='#d7b76d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x-48,p.y-31);ctx.lineTo(p.x,p.y-4);ctx.lineTo(p.x+48,p.y-31);ctx.stroke();
+ ctx.fillStyle='#d6a45c';ctx.fillRect(p.x-8,p.y-3,16,28);ctx.fillStyle='#f4d58a';ctx.fillRect(p.x-4,p.y+2,3,6);
+ ctx.fillStyle='#f6d88b';ctx.fillRect(p.x-31,p.y-19,9,10);ctx.fillRect(p.x+20,p.y-19,9,10);
+ ctx.textAlign='center';ctx.font='bold 11px sans-serif';ctx.fillStyle='#f2dfae';ctx.strokeStyle='#17120d';ctx.lineWidth=3;ctx.strokeText(label,p.x,p.y-70);ctx.fillText(label,p.x,p.y-70);
+}
+function drawFountain(x,y){
+ const p=screen(x,y);ctx.fillStyle='#101b1b77';ctx.beginPath();ctx.ellipse(p.x,p.y+7,43,16,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#687b78';ctx.beginPath();ctx.ellipse(p.x,p.y,42,15,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c4ad77';ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle='#477d83';ctx.beginPath();ctx.ellipse(p.x,p.y-2,34,10,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#8d8a70';ctx.fillRect(p.x-7,p.y-31,14,30);ctx.fillStyle='#c9b77d';ctx.fillRect(p.x-13,p.y-34,26,6);
+ ctx.fillStyle='#7eb8c4';ctx.beginPath();ctx.arc(p.x,p.y-39,6,0,Math.PI*2);ctx.fill();
 }
 function drawTree(t){const p=screen(t.x,t.y);if(p.x<-70||p.x>W+70||p.y<-90||p.y>H+90)return;
  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(p.x,p.y+5,22,8,0,0,Math.PI*2);ctx.fill();
@@ -116,6 +138,7 @@ function pixelPlayer(){
 }
 function render(){
  drawGround();
+ drawHouse(-9,-7,'旅人旅店','#81503b');drawHouse(9,-6,'雜貨商店','#6b4935');drawFountain(0,-10);
  [...trees].sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(drawTree);
  [...mobs].filter(m=>m.alive||m.state==='dead').sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(pixelMob);
  pixelPlayer();
@@ -124,7 +147,8 @@ function render(){
 function log(msg){let d=document.createElement('div');d.textContent=msg;$('log').prepend(d);while($('log').children.length>35)$('log').lastChild.remove();}
 let noticeTimer;function notify(msg){$('notice').textContent=msg;$('notice').classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').classList.remove('show'),2200);}
 function updateUI(){
- $('level').textContent=player.level;$('hpbar').style.width=100*player.hp/player.maxHp+'%';$('hptext').textContent=player.hp+' / '+player.maxHp;$('mpbar').style.width=100*player.mp/player.maxMp+'%';$('mptext').textContent=player.mp+' / '+player.maxMp;$('xpbar').style.width=100*player.xp/(player.level*100)+'%';$('xptext').textContent=player.xp+' / '+player.level*100;$('atk').textContent=player.atk;$('def').textContent=player.def;$('gold').textContent=player.gold;$('potions').textContent=player.potions;$('invpot').textContent=player.potions;$('invgold').textContent=player.gold;
+ $('level').textContent=player.level;$('hpbar').style.width=100*player.hp/player.maxHp+'%';$('hptext').textContent=player.hp+' / '+player.maxHp;$('mpbar').style.width=100*player.mp/player.maxMp+'%';$('mptext').textContent=player.mp+' / '+player.maxMp;$('xpbar').style.width=100*player.xp/(player.level*100)+'%';$('xptext').textContent=player.xp+' / '+player.level*100;$('atk').textContent=player.atk;$('def').textContent=player.def;$('gold').textContent=player.gold;if($('topGold'))$('topGold').textContent=player.gold;$('potions').textContent=player.potions;$('invpot').textContent=player.potions;$('invgold').textContent=player.gold;
+ if($('questProgress'))$('questProgress').style.width=Math.min(100,kills/5*100)+'%';if($('questText'))$('questText').textContent=Math.min(kills,5)+' / 5';
  $('moblist').innerHTML=mobs.filter(m=>m.alive).sort((a,b)=>dist(a,player)-dist(b,player)).slice(0,7).map(m=>'<div class="mob"><span>'+m.name+' · '+m.state+'</span><b>'+m.hp+'/'+m.maxHp+'</b></div>').join('')||'<div class="mob">附近暫無怪物</div>';
 }
 function gainXP(n){player.xp+=n;while(player.xp>=player.level*100){player.xp-=player.level*100;player.level++;player.maxHp+=18;player.maxMp+=5;player.hp=player.maxHp;player.mp=player.maxMp;player.atk+=3;player.def++;notify('升級！你現在是 '+player.level+' 級！');log('恭喜升到 '+player.level+' 級，能力提升！');}}
@@ -132,12 +156,12 @@ function nearest(){return mobs.filter(m=>m.alive).sort((a,b)=>dist(a,player)-dis
 function hitPlayer(m){animState='hurt';setTimeout(()=>{if(animState==='hurt')animState='idle';},260);const damage=Math.max(1,m.atk-player.def);player.hp=Math.max(0,player.hp-damage);log(m.name+'攻擊你，造成 '+damage+' 點傷害。');if(player.hp===0){animState='dead';player.hp=player.maxHp;player.x=0;player.y=0;player.gold=Math.floor(player.gold*.9);notify('你被擊倒，已返回村莊。');log('角色在村莊復活。');}}
 function attack(skill=false){
  let m=selected&&selected.alive?selected:nearest();if(!m){notify('附近沒有可攻擊的怪物');return;}
- if(dist(m,player)> (skill?5:1.65)){notify('距離太遠，請靠近怪物');return;}
- if(worldOnline){animState='attack';setTimeout(()=>{if(animState==='attack')animState='idle';},360);window.dispatchEvent(new CustomEvent('aden-attack-request',{detail:{targetId:m.id,skill}}));return;}
+ if(dist(m,player)> (skill?6:2.1)){selected=m;moveTarget={x:m.x,y:m.y};notify('正在接近 '+m.name);return;}
+ if(worldOnline){const cost=skill?(currentClass==='mage'?12:currentClass==='cleric'?10:8):0;if(cost&&player.mp<cost){notify('魔力不足');return;}animState='attack';setTimeout(()=>{if(animState==='attack')animState='idle';},360);window.dispatchEvent(new CustomEvent('aden-attack-request',{detail:{targetId:m.id,skill}}));return;}
  if(skill){if(player.mp<8){notify('魔力不足');return;}player.mp-=8;}
  const damage=player.atk+(skill?Math.floor(player.atk*.9):Math.floor(Math.random()*5));m.hp-=damage;m.flash=.15;
  log((skill?'強力攻擊':'攻擊')+m.name+'，造成 '+damage+' 點傷害。');
- if(m.hp<=0){m.alive=false;m.state='dead';player.gold+=m.gold+Math.floor(Math.random()*5);gainXP(m.xp);log('擊敗 '+m.name+'！獲得 '+m.xp+' 經驗與金幣。');selected=null;m.respawn=Date.now()+9000;notify('擊敗 '+m.name+'！');}
+ if(m.hp<=0){kills++;m.alive=false;m.state='dead';player.gold+=m.gold+Math.floor(Math.random()*5);gainXP(m.xp);log('擊敗 '+m.name+'！獲得 '+m.xp+' 經驗與金幣。');selected=null;m.respawn=Date.now()+9000;notify('擊敗 '+m.name+'！');}
  else {m.state='chase';}
  updateUI();render();
 }
@@ -180,8 +204,8 @@ function update(dt,now){
  if((dx||dy)&&player.hp>0){const l=Math.hypot(dx,dy);dx/=l;dy/=l;const nx=player.x+dx*speed*dt,ny=player.y+dy*speed*dt;if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny;resting=false;}
  if(!worldOnline)updateAI(dt,now);
  attackCooldown-=dt;
- if(selected&&selected.alive&&dist(selected,player)<1.55&&attackCooldown<=0){attackCooldown=1.05;attack(false);}
- if(resting){player.hp=Math.min(player.maxHp,player.hp+dt*2);player.mp=Math.min(player.maxMp,player.mp+dt*2);}
+ if(autoHunt&&(!selected||!selected.alive)){selected=nearest();}if(autoHunt&&selected&&selected.alive){if(dist(selected,player)>1.8){moveTarget={x:selected.x,y:selected.y};}else if(attackCooldown<=0){attackCooldown=1.05;attack(false);}}else if(selected&&selected.alive&&dist(selected,player)<1.55&&attackCooldown<=0){attackCooldown=1.05;attack(false);}
+ if(player.hp<=0){moveTarget=null;keys={};}if(resting){player.hp=Math.min(player.maxHp,player.hp+dt*2);player.mp=Math.min(player.maxMp,player.mp+dt*2);}
  else if(now-lastRegen>5000){lastRegen=now;player.mp=Math.min(player.maxMp,player.mp+1);}
  if(dx||dy){facing=Math.round((Math.atan2(dx,-dy)+Math.PI*2)%(Math.PI*2)/(Math.PI/4))%8;}animClock+=dt;window.dispatchEvent(new CustomEvent('aden-player-position',{detail:{x:player.x,y:player.y,name:player.name,classId:currentClass,facing,animState}}));
 }
@@ -192,11 +216,11 @@ window.addEventListener('blur',()=>{keys={};});
 canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect(),sx=(e.clientX-r.left)*W/r.width,sy=(e.clientY-r.top)*H/r.height;let best=null,bestD=28;mobs.filter(m=>m.alive).forEach(m=>{const p=screen(m.x,m.y),d=Math.hypot(sx-p.x,sy-p.y);if(d<bestD){bestD=d;best=m;}});if(best){selected=best;moveTarget={x:best.x,y:best.y};notify('目標：'+best.name+'，正在接近');}else{const u=(sx-W/2)/32,v=(sy-H/2)/16,wx=player.x+(u+v)/2,wy=player.y+(v-u)/2;moveTarget={x:Math.max(-34,Math.min(34,wx)),y:Math.max(-34,Math.min(34,wy))};}});
 $('attack').onclick=()=>attack();$('skill').onclick=()=>attack(true);
 $('potion').onclick=()=>{if(!player.potions){notify('沒有治癒藥水了');return;}if(player.hp===player.maxHp){notify('生命值已滿');return;}player.potions--;let heal=Math.min(50,player.maxHp-player.hp);player.hp+=heal;notify('恢復 '+heal+' 點生命');updateUI();};
-$('rest').onclick=()=>{resting=true;notify('休息中：恢復生命與魔力');};
+$('rest').onclick=()=>{resting=true;notify('休息中：恢復生命與魔力');};$('autoHunt').onclick=()=>{autoHunt=!autoHunt;$('autoHunt').textContent='◎ 自動狩獵：'+(autoHunt?'開':'關');if(autoHunt){selected=nearest();notify('自動狩獵已啟動');}else{moveTarget=null;notify('自動狩獵已停止');}};
 $('reset').onclick=()=>{const c=classes[currentClass];player={name:player.name,classId:currentClass,x:0,y:0,hp:c.hp,maxHp:c.hp,mp:c.mp,maxMp:c.mp,level:1,xp:0,gold:0,potions:3,atk:c.atk,def:c.def};spawn();selected=null;moveTarget=null;$('log').innerHTML='';log('新的冒險開始了。');updateUI();};
 function openCharacterCreator(){const modal=$('characterCreator');if(!modal)return;modal.classList.add('open');modal.setAttribute('aria-hidden','false');renderClassChoices();updatePreview();}
 function renderClassChoices(){const wrap=$('classChoices');if(!wrap)return;wrap.innerHTML=Object.entries(classes).map(([id,c],i)=>'<button type="button" class="class-choice '+(id===currentClass?'active':'')+'" data-class="'+id+'"><span class="class-portrait" style="background-image:url(/assets/class_portraits_atlas.webp);background-position:'+([0,50,100][i%3])+'% '+(i<3?0:100)+'%"></span><b>'+c.name+'</b><small>'+c.tag+'</small></button>').join('');wrap.querySelectorAll('[data-class]').forEach(btn=>btn.addEventListener('click',()=>{currentClass=btn.dataset.class;renderClassChoices();updatePreview();}));}
 function updatePreview(){const c=classes[currentClass],idx=Object.keys(classes).indexOf(currentClass);$('previewName').textContent=c.name;$('previewTag').textContent=c.tag;$('previewDesc').textContent=c.desc;$('previewAvatar').className='preview-avatar '+currentClass;$('previewAvatar').style.backgroundImage='url(/assets/class_portraits_atlas.webp)';$('previewAvatar').style.backgroundSize='300% 200%';$('previewAvatar').style.backgroundPosition=([0,50,100][idx%3])+'% '+(idx<3?0:100)+'%';$('previewAvatar').textContent='';const stage=$('heroPortraitStage');if(stage){stage.style.backgroundImage='url(/assets/class_portraits_atlas.webp)';stage.style.backgroundSize='300% 200%';stage.style.backgroundPosition=([0,50,100][idx%3])+'% '+(idx<3?0:100)+'%';stage.setAttribute('aria-label',c.name+'角色立繪');}$('previewStats').innerHTML='<div><span>生命</span><i><b style="width:'+Math.round(c.hp/140*100)+'%"></b></i><strong>'+c.hp+'</strong></div><div><span>魔力</span><i><b style="width:'+Math.round(c.mp/90*100)+'%"></b></i><strong>'+c.mp+'</strong></div><div><span>攻擊</span><i><b style="width:'+Math.round(c.atk/22*100)+'%"></b></i><strong>'+c.atk+'</strong></div><div><span>防禦</span><i><b style="width:'+Math.round(c.def/8*100)+'%"></b></i><strong>'+c.def+'</strong></div>';}
 $('createCharacter').onclick=()=>{const c=classes[currentClass],name=($('characterName').value||'').trim().slice(0,12)||'冒險者';player.name=name;player.classId=currentClass;player.hp=c.hp;player.maxHp=c.hp;player.mp=c.mp;player.maxMp=c.mp;player.atk=c.atk;player.def=c.def;player.x=0;player.y=0;$('charName').textContent=name;$('avatarClass').textContent=c.icon;window.dispatchEvent(new CustomEvent('aden-character-created',{detail:{name,classId:currentClass,hp:player.hp,maxHp:player.maxHp,mp:player.mp,maxMp:player.maxMp,atk:player.atk,def:player.def}}));$('characterCreator').classList.remove('open');$('characterCreator').setAttribute('aria-hidden','true');notify('歡迎 '+name+'，'+c.name+'！');log('你以'+c.name+'身分踏入亞丁世界。');updateUI();};
-window.addEventListener('aden-world-state',e=>{worldOnline=true;const d=e.detail||{};if(Array.isArray(d.mobs)){mobs=d.mobs;if(selected)selected=mobs.find(m=>m.id===selected.id)||null;}const me=(d.players||[]).find(p=>p.id===window.adenMyId);if(me&&Number.isFinite(me.hp)){player.hp=me.hp;if(me.animState==='dead')animState='dead';else if(me.animState==='hurt')animState='hurt';else if(animState==='hurt'||animState==='dead'){animState='idle';player.x=me.x;player.y=me.y;moveTarget=null;}if(Number.isFinite(me.mp))player.mp=me.mp;if(Number.isFinite(me.gold))player.gold=me.gold;if(Number.isFinite(me.xp))player.xp=me.xp;updateUI();}});openCharacterCreator();log('歡迎來到亞丁世界。WASD自由移動，點擊地面前往。');updateUI();requestAnimationFrame(loop);
+window.addEventListener('aden-world-state',e=>{worldOnline=true;const d=e.detail||{};if(Array.isArray(d.mobs)){mobs=d.mobs;if(selected)selected=mobs.find(m=>m.id===selected.id)||null;}const me=(d.players||[]).find(p=>p.id===window.adenMyId);if(me&&Number.isFinite(me.hp)){player.hp=me.hp;if(Number.isFinite(me.level))player.level=me.level;if(Number.isFinite(me.atk))player.atk=me.atk;if(Number.isFinite(me.def))player.def=me.def;if(me.animState==='dead')animState='dead';else if(me.animState==='hurt')animState='hurt';else if(animState==='hurt'||animState==='dead'){animState='idle';player.x=me.x;player.y=me.y;moveTarget=null;}if(Number.isFinite(me.mp))player.mp=me.mp;if(Number.isFinite(me.gold))player.gold=me.gold;if(Number.isFinite(me.xp))player.xp=me.xp;if(Number.isFinite(me.level))player.level=me.level;if(player.hp>0&&animState==='dead'){player.x=me.x;player.y=me.y;moveTarget=null;animState='idle';}updateUI();}});openCharacterCreator();log('歡迎來到亞丁世界。WASD自由移動，點擊地面前往。');updateUI();requestAnimationFrame(loop);
 })();
