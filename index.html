@@ -20,19 +20,19 @@
   <button class="secondary" id="reset">重新開始</button>
 </aside>
 <section class="game panel">
-  <div class="gamehead"><div><b>說話之島・南方草原</b><small>安全區外　建議等級 1–5</small></div><div class="coords" id="coords">座標：12, 08</div></div>
+  <div class="gamehead"><div><b>✦ 說話之島・南方草原</b><small>南方狩獵區　建議等級 1–8</small></div><div class="zone-pill">野外狩獵區</div><div class="coords" id="coords">座標：0, 0</div></div>
   <div id="worldWrap"><canvas id="world" width="960" height="600" aria-label="遊戲地圖"></canvas>
-   <div class="help">W A S D / 方向鍵 移動　｜　點擊怪物攻擊　｜　靠近怪物自動交戰</div>
+   <div class="help">WASD / 方向鍵 移動　・　點擊地面移動　・　點擊怪物鎖定</div><div class="map-title">亞丁大陸　／　南方草原</div>
    <div class="notice" id="notice">歡迎來到亞丁世界！擊敗史萊姆來提升等級。</div>
   </div>
-  <div class="actions"><button id="attack">⚔ 普通攻擊</button><button id="skill">✦ 強力斬擊（MP 8）</button><button id="rest" class="secondary">坐下休息</button></div>
+  <div class="actions"><button id="attack">⚔ 普通攻擊</button><button id="skill">✦ 職業技能（MP 8）</button><button id="rest" class="secondary">☽ 坐下休息</button><button id="autoHunt" class="secondary">◎ 自動狩獵：關</button></div>
 </section>
 <aside class="panel side">
- <h2>附近生物</h2><div id="moblist" class="moblist"></div>
+ <h2>⚔ 附近生物</h2><div id="moblist" class="moblist"></div><h2>任務追蹤</h2><div class="quest-card"><b>初出茅廬</b><p>擊敗 5 隻草原怪物</p><div class="quest-progress"><i id="questProgress"></i></div><small id="questText">0 / 5</small></div>
  <h2>背包</h2><div class="inventory"><div>🧪 治癒藥水 <b id="invpot">3</b></div><div>🪙 金幣 <b id="invgold">0</b></div><div>🗡️ 生鏽短劍 <b>裝備中</b></div></div>
  <h2>冒險紀錄</h2><div id="log" class="log"></div>
 </aside>
-</main><footer>亞丁傳說 Online · Prototype 0.2　|　即時玩家位置與世界聊天已接上伺服器；角色進度與戰鬥目前仍為本機測試。</footer>
+</main><footer>亞丁傳說 Online　・　說話之島　・　願亞丁的祝福與你同在</footer>
 </div>
 <div class="character-creator open" id="characterCreator" aria-hidden="false">
  <div class="creator-backdrop"></div>
@@ -49,7 +49,7 @@
     <button id="createCharacter" class="create-hero">進入亞丁世界 <span>➜</span></button>
    </div>
   </div>
-  <div class="creator-footer">每個職業都有獨特能力。角色資料目前儲存在本次遊戲工作階段。</div>
+  <div class="creator-footer">六大職業　・　即時多人世界　・　踏上亞丁傳說</div>
  </section>
 </div>
 <script src="/game.js"></script><script src="/multiplayer.js"></script>
