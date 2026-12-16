@@ -88,6 +88,32 @@ function unequip(slot){const item=state.equipment[slot];if(!item)return;state.in
 function renderInventory(){const g=$('inventoryGrid');g.innerHTML='';for(let i=0;i<40;i++){const item=state.inventory[i],cell=document.createElement('button');cell.className='invCell'+(item?' rarity-'+item.rarity:'');cell.innerHTML=item?item.icon+'<small>+'+item.plus+'</small>':'';cell.title=item?.name||'空格';cell.onclick=()=>{if(!item)return;showTip(item);if(item.slot)equip(item)};g.append(cell)}}
 function showTip(item){$('itemTip').innerHTML='<b class="rarity-'+item.rarity+'">'+item.name+'</b> · '+rarityNames[item.rarity]+'<br>部位：'+item.slot+'　攻擊 +'+item.atk+'　防禦 +'+item.def+'<br>點擊物品即可裝備；同部位原裝備會放回背包。'}
 function attachWeapon(){if(!player)return;const old=player.getObjectByName('equippedWeapon');if(old)old.parent.remove(old);const item=state.equipment.weapon;if(!item)return;const grp=new THREE.Group();grp.name='equippedWeapon';const blade=new THREE.Mesh(new THREE.BoxGeometry(.1,.95,.045),new THREE.MeshStandardMaterial({color:item.rarity==='legendary'?0xffb13b:0xc8d4dd,metalness:.9,roughness:.18,emissive:0x282018}));blade.position.y=.55;const guard=new THREE.Mesh(new THREE.BoxGeometry(.55,.09,.12),material(0x9a7136,.35,.8));guard.position.y=.08;const grip=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.35,8),material(0x38251a));grip.position.y=-.12;grp.add(blade,guard,grip);let hand=null;player.traverse(o=>{if(o.isBone&&/hand.?r|r.?hand|right.?hand/i.test(o.name))hand=o});if(hand){hand.add(grp);grp.position.set(0,0,0)}else{grp.position.set(.48,.9,.08);player.add(grp)}}
+function addClassArmorArt(){
+ if(!player)return;
+ const cls=state.class,base={mage:0x342c62,archer:0x48583b,rogue:0x252832,cleric:0xb6a47a,guardian:0x465a6d,knight:0x56616c}[cls]||0x56616c;
+ const metal=new THREE.MeshStandardMaterial({color:base,metalness:.72,roughness:.3});
+ const edge=new THREE.MeshStandardMaterial({color:0xb18a4e,metalness:.86,roughness:.24});
+ const leather=new THREE.MeshStandardMaterial({color:0x302018,roughness:.9});
+ const cloth=new THREE.MeshStandardMaterial({color:cls==='mage'?0x21163d:cls==='cleric'?0xd2c39a:cls==='archer'?0x35472d:0x4c2022,roughness:.95,side:THREE.DoubleSide});
+ const add=(geo,mat,pos,rot)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;player.add(m);return m};
+ // layered pauldrons, gorget, belt, hanging tabard, vambraces and greaves
+ for(const side of [-1,1]){
+  add(new THREE.SphereGeometry(.29,16,12),metal,[side*.43,1.48,0],[0,0,side*-.22]);
+  add(new THREE.TorusGeometry(.22,.035,8,18),edge,[side*.43,1.47,0],[Math.PI/2,0,0]);
+  add(new THREE.CylinderGeometry(.105,.13,.43,10),metal,[side*.34,.77,.015],[0,0,side*.08]);
+  add(new THREE.BoxGeometry(.22,.13,.28),leather,[side*.2,.34,.035]);
+ }
+ add(new THREE.TorusGeometry(.31,.055,8,24),edge,[0,1.12,.015],[Math.PI/2,0,0]);
+ add(new THREE.BoxGeometry(.22,.19,.1),edge,[0,1.12,.34]);
+ add(new THREE.BoxGeometry(.56,.63,.075),cloth,[0,.82,-.235],[.08,0,0]);
+ add(new THREE.BoxGeometry(.63,.12,.1),leather,[0,1.05,.04]);
+ if(cls==='mage'||cls==='cleric'){
+  add(new THREE.ConeGeometry(.2,.52,8),cloth,[0,1.92,-.04]);
+  add(new THREE.OctahedronGeometry(.105),new THREE.MeshStandardMaterial({color:cls==='mage'?0x58aaff:0xffdf8a,emissive:cls==='mage'?0x123b88:0x77501a,emissiveIntensity:1.2}),[0,1.28,.39]);
+ }else{
+  add(new THREE.BoxGeometry(.12,.5,.09),edge,[0,1.38,.28]);
+ }
+}
 function attachArmor(){
  if(!player)return;
  player.traverse(o=>{if(o.name.startsWith('gear_'))o.parent?.remove(o)});
@@ -104,7 +130,7 @@ function attachArmor(){
 }
 function setupPaperPreview(){const host=$('paperPreview');if(!host||!player)return;host.innerHTML='';paperScene=new THREE.Scene();paperScene.background=null;paperScene.add(new THREE.HemisphereLight(0xe5d8c1,0x30251a,2));const key=new THREE.DirectionalLight(0xffd9a4,2.8);key.position.set(3,5,4);paperScene.add(key);paperCamera=new THREE.PerspectiveCamera(32,host.clientWidth/host.clientHeight,.1,30);paperCamera.position.set(2.8,2.2,4.2);paperCamera.lookAt(0,1,0);paperRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true});paperRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));paperRenderer.setSize(host.clientWidth,host.clientHeight);paperRenderer.outputColorSpace=THREE.SRGBColorSpace;paperRenderer.toneMapping=THREE.ACESFilmicToneMapping;host.append(paperRenderer.domElement);refreshPaperPreview()}
 function refreshPaperPreview(){if(!paperScene||!player)return;if(paperModel)paperScene.remove(paperModel);paperModel=SkeletonUtils.clone(player);paperModel.position.set(0,0,0);paperModel.scale.setScalar(.85);paperScene.add(paperModel);paperMixer=new THREE.AnimationMixer(paperModel);const clip=playerActions[Object.keys(playerActions).find(k=>/Idle/i.test(k))];if(clip){const c=clip.getClip();paperMixer.clipAction(c).play()}}
-function applyGearLook(){if(!player)return;player.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){if(!o.userData.baseMat)o.userData.baseMat=o.material.clone();o.material=o.userData.baseMat.clone()}});attachArmor();attachWeapon();refreshPaperPreview()}
+function applyGearLook(){if(!player)return;player.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){if(!o.userData.baseMat)o.userData.baseMat=o.material.clone();o.material=o.userData.baseMat.clone()}});attachArmor();addClassArmorArt();attachWeapon();refreshPaperPreview()}
 function showWindow(id){$('shade').classList.add('open');$(id).classList.add('open')}function closeWindows(){$('shade').classList.remove('open');document.querySelectorAll('.window').forEach(x=>x.classList.remove('open'))}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeWindows);$('shade').onclick=closeWindows;
 function makeFallbackHero(){const g=new THREE.Group(),def=classDefs[state.class]||classDefs.knight,armor=material(state.class==='mage'?0x433b75:state.class==='archer'?0x536447:state.class==='rogue'?0x282b34:state.class==='cleric'?0xd2c39a:state.class==='guardian'?0x536579:0x596474,.38,.62),body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.8,8,12),armor);body.position.y=1;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.27,18,14),material(0xb98c6b));head.position.y=1.75;g.add(head);const cape=new THREE.Mesh(new THREE.BoxGeometry(.72,.95,.1),material(state.class==='cleric'?0xd2bd83:state.class==='mage'?0x34245c:0x6d2024));cape.position.set(0,1.1,-.3);g.add(cape);const hood=new THREE.Mesh(new THREE.ConeGeometry(.34,.55,8),material(state.class==='mage'?0x20183e:0x42362b));hood.position.y=2.08;g.add(hood);const weapon=new THREE.Mesh(new THREE.BoxGeometry(.1,1.15,.12),material(state.class==='mage'?0x6a9cdd:0xc4b27c,.28,.8));weapon.position.set(.52,1,.05);g.add(weapon);return g}
