@@ -78,7 +78,7 @@ window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowup','a
 canvas.addEventListener('click',e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;let best=null,dist=35;mobs.filter(m=>m.alive).forEach(m=>{let p=iso(m.x,m.y),d=Math.hypot(x-p.x,y-(p.y-10));if(d<dist){dist=d;best=m}});if(best){selected=best;render();attack();}});
 $('attack').onclick=()=>attack();$('skill').onclick=()=>attack(true);$('potion').onclick=()=>{if(!player.potions){notify('沒有治癒藥水了');return}if(player.hp===player.maxHp){notify('生命值已滿');return}player.potions--;let heal=Math.min(50,player.maxHp-player.hp);player.hp+=heal;notify('恢復 '+heal+' 點生命');log('使用治癒藥水，恢復 '+heal+' 點生命。');updateUI();};
 $('rest').onclick=()=>{resting=true;player.hp=Math.min(player.maxHp,player.hp+15);player.mp=Math.min(player.maxMp,player.mp+10);notify('休息中：恢復生命與魔力');updateUI();};
-$('reset').onclick=()=>{player={x:0,y:0,hp:100,maxHp:100,mp:30,maxMp:30,level:1,xp:0,gold:0,potions:3,atk:12,def:3};spawn();selected=null;$('log').innerHTML='';log('新的冒險開始了。');updateUI();render();};
+$('reset').onclick=()=>{const c=classes[currentClass];player={name:player.name,classId:currentClass,x:0,y:0,hp:c.hp,maxHp:c.hp,mp:c.mp,maxMp:c.mp,level:1,xp:0,gold:0,potions:3,atk:c.atk,def:c.def};spawn();selected=null;$('log').innerHTML='';log('新的冒險開始了。');updateUI();render();};
 setInterval(()=>{if(resting){player.hp=Math.min(player.maxHp,player.hp+2);player.mp=Math.min(player.maxMp,player.mp+2);updateUI();}else if(Date.now()-lastRegen>5000){lastRegen=Date.now();player.mp=Math.min(player.maxMp,player.mp+1);updateUI();}},1800);
 function openCharacterCreator(){
  const modal=$('characterCreator');if(!modal)return;
@@ -98,7 +98,7 @@ function updatePreview(){
 $('createCharacter').onclick=()=>{
  const c=classes[currentClass],name=($('characterName').value||'').trim().slice(0,12)||'冒險者';
  player.name=name;player.classId=currentClass;player.hp=c.hp;player.maxHp=c.hp;player.mp=c.mp;player.maxMp=c.mp;player.atk=c.atk;player.def=c.def;player.x=0;player.y=0;
- $('charName').textContent=name;$('avatarClass').textContent=c.icon;
+ $('charName').textContent=name;$('avatarClass').textContent=c.icon;window.dispatchEvent(new CustomEvent('aden-character-created',{detail:{name,classId:currentClass}}));
  $('characterCreator').classList.remove('open');$('characterCreator').setAttribute('aria-hidden','true');
  notify('歡迎 '+name+'，'+c.name+'！');log('你以'+c.name+'身分踏入亞丁世界。');updateUI();render();
 };
