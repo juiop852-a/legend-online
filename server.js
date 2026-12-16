@@ -1,20 +1,52 @@
-const http=require("node:http");
-const crypto=require("node:crypto");
+const http=require("node:http"),crypto=require("node:crypto");
 const {WebSocketServer,WebSocket}=require("ws");
 const PORT=Number(process.env.PORT||10000),MAX_PLAYERS=100,players=new Map();
-const server=http.createServer((req,res)=>{if(req.url==="/healthz"){res.writeHead(200,{"content-type":"application/json"});return res.end(JSON.stringify({ok:true,online:players.size,service:"legend-online-realtime"}));}res.writeHead(200,{"content-type":"text/plain; charset=utf-8"});res.end("Aden Legend Online realtime server");});
-const wss=new WebSocketServer({server,path:"/ws",maxPayload:4096});
+const monsterTypes=[
+ {name:"綠色史萊姆",kind:"slime",hp:38,atk:5,xp:18,gold:5,speed:1.05,aggro:5.5,range:1.05},
+ {name:"森林哥布林",kind:"goblin",hp:55,atk:8,xp:30,gold:9,speed:1.45,aggro:7,range:1.15},
+ {name:"灰牙野狼",kind:"wolf",hp:46,atk:7,xp:25,gold:7,speed:2.15,aggro:8,range:1.2}
+];
+const rand=(a,b)=>a+Math.random()*(b-a),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const mobs=Array.from({length:24},(_,i)=>{const t=monsterTypes[i%monsterTypes.length],x=rand(-19,19),y=rand(-17,17);return{...t,id:"mob-"+i,x,y,homeX:x,homeY:y,maxHp:t.hp,alive:true,state:"wander",dir:rand(0,Math.PI*2),think:rand(.5,3),attackWait:rand(.3,1.2),respawnAt:0,targetId:null};});
+const httpServer=http.createServer((req,res)=>{if(req.url==="/healthz"){res.writeHead(200,{"content-type":"application/json"});return res.end(JSON.stringify({ok:true,online:players.size,mobs:mobs.length,service:"legend-online-realtime"}));}res.writeHead(200,{"content-type":"text/plain; charset=utf-8"});res.end("Aden Legend Online authoritative world server");});
+const wss=new WebSocketServer({server:httpServer,path:"/ws",maxPayload:4096});
 function safeName(v){const n=String(v||"冒險者").replace(/[<>\u0000-\u001f]/g,"").trim().slice(0,14);return n||"冒險者";}
-function snapshot(){return{type:"state",online:players.size,players:[...players.values()].map(({id,name,x,y,joinedAt})=>({id,name,x,y,joinedAt}))};}
-function broadcast(p,except=null){const s=JSON.stringify(p);for(const[id,v]of players)if(id!==except&&v.ws.readyState===WebSocket.OPEN)v.ws.send(s);}
-wss.on("connection",ws=>{if(players.size>=MAX_PLAYERS){ws.close(1013,"伺服器人數已滿");return;}const id=crypto.randomUUID(),player={id,name:"冒險者",x:0,y:0,joinedAt:Date.now(),ws,lastAction:0,lastChat:0,lastPing:Date.now()};players.set(id,player);
-ws.send(JSON.stringify({type:"welcome",id,player:{id,name:player.name,x:0,y:0}}));
-ws.on("message",raw=>{let m;try{m=JSON.parse(raw.toString());}catch{return;}if(!m||typeof m.type!=="string")return;const now=Date.now();
-if(m.type==="join"){player.name=safeName(m.name);broadcast({type:"notice",text:player.name+" 進入了亞丁世界。"});broadcast(snapshot());ws.send(JSON.stringify({type:"joined",id,name:player.name}));return;}
-if(m.type==="position"){if(now-player.lastAction<65)return;player.lastAction=now;const x=Number(m.x),y=Number(m.y);if(!Number.isFinite(x)||!Number.isFinite(y))return;player.x=Math.max(-35,Math.min(35,x));player.y=Math.max(-35,Math.min(35,y));broadcast(snapshot());return;}
-if(m.type==="move"){const dx=Number(m.dx),dy=Number(m.dy);if(!Number.isInteger(dx)||!Number.isInteger(dy)||Math.abs(dx)+Math.abs(dy)!==1)return;player.x=Math.max(-35,Math.min(35,player.x+dx));player.y=Math.max(-35,Math.min(35,player.y+dy));broadcast(snapshot());return;}
-if(m.type==="chat"){if(now-player.lastChat<650)return;player.lastChat=now;const t=String(m.text||"").replace(/[\u0000-\u001f]/g,"").trim().slice(0,120);if(t)broadcast({type:"chat",id,name:player.name,text:t,at:now});}
+function snap(){return{type:"state",online:players.size,players:[...players.values()].map(p=>({id:p.id,name:p.name,x:p.x,y:p.y,classId:p.classId,hp:p.hp,maxHp:p.maxHp,animState:p.animState,facing:p.facing})),mobs:mobs.map(m=>({id:m.id,name:m.name,kind:m.kind,x:m.x,y:m.y,hp:m.hp,maxHp:m.maxHp,alive:m.alive,state:m.state}))};}
+function broadcast(data){const s=JSON.stringify(data);for(const p of players.values())if(p.ws.readyState===WebSocket.OPEN)p.ws.send(s);}
+function findPlayer(id){return players.get(id);}
+function moveToward(m,tx,ty,dt,speed){const dx=tx-m.x,dy=ty-m.y,l=Math.hypot(dx,dy);if(l<.03)return;const a=Math.min(l,speed*dt);m.x+=dx/l*a;m.y+=dy/l*a;}
+function updateAI(dt,now){
+ for(const m of mobs){
+  if(!m.alive){if(now>=m.respawnAt){m.alive=true;m.hp=m.maxHp;m.x=m.homeX;m.y=m.homeY;m.state="wander";m.targetId=null;m.think=1;}continue;}
+  m.think-=dt;m.attackWait-=dt;
+  let target=m.targetId?findPlayer(m.targetId):null;
+  if(!target||target.hp<=0||dist(m,target)>m.aggro*1.7)target=null;
+  if(!target){const candidates=[...players.values()].filter(p=>p.hp>0&&dist(m,p)<m.aggro).sort((a,b)=>dist(m,a)-dist(m,b));target=candidates[0]||null;m.targetId=target?target.id:null;}
+  if(target){
+   const d=dist(m,target);m.state=d<=m.range?"attack":"chase";
+   if(d>m.range)moveToward(m,target.x,target.y,dt,m.speed);
+   else if(m.attackWait<=0){target.hp=Math.max(0,target.hp-m.atk);target.animState="hurt";m.attackWait=1.35;if(target.hp<=0){target.x=0;target.y=0;target.hp=target.maxHp;target.gold=Math.floor(target.gold*.9);m.targetId=null;}}
+  }else{
+   m.targetId=null;
+   if(m.state==="chase"||m.state==="attack")m.state="return";
+   if(m.state==="return"){if(Math.hypot(m.x-m.homeX,m.y-m.homeY)<.3){m.state="wander";m.think=rand(1,3);}else moveToward(m,m.homeX,m.homeY,dt,m.speed*1.2);}
+   else{if(m.think<=0){m.dir=rand(0,Math.PI*2);m.think=rand(1.5,4);}const nx=m.x+Math.cos(m.dir)*m.speed*.35*dt,ny=m.y+Math.sin(m.dir)*m.speed*.35*dt;if(Math.abs(nx-m.homeX)<5&&Math.abs(ny-m.homeY)<5){m.x=nx;m.y=ny;}else m.state="return";}
+  }
+ }
+}
+function attack(p,m){if(!m||!m.alive||p.hp<=0||dist(p,m)>5)return;const skill=!!m.skill;if(skill&&p.mp<8)return;if(skill)p.mp-=8;const dmg=Math.max(1,(p.atk||14)+(skill?Math.floor((p.atk||14)*.9):Math.floor(Math.random()*5)));m.hp-=dmg;m.targetId=p.id;m.state="chase";if(m.hp<=0){m.hp=0;m.alive=false;m.state="dead";m.respawnAt=Date.now()+9000;p.gold=(p.gold||0)+m.gold+Math.floor(Math.random()*5);p.xp=(p.xp||0)+m.xp;}}
+wss.on("connection",ws=>{
+ if(players.size>=MAX_PLAYERS){ws.close(1013,"伺服器人數已滿");return;}
+ const id=crypto.randomUUID(),p={id,name:"冒險者",x:0,y:0,classId:"knight",hp:140,maxHp:140,atk:20,def:8,mp:40,gold:0,xp:0,animState:"idle",facing:2,ws,lastPosition:Date.now(),lastChat:0,lastPing:Date.now()};
+ players.set(id,p);ws.send(JSON.stringify({type:"welcome",id,player:{id,name:p.name,x:p.x,y:p.y}}));ws.send(JSON.stringify(snap()));
+ ws.on("message",raw=>{let m;try{m=JSON.parse(raw.toString());}catch{return;}if(!m||typeof m.type!=="string")return;const now=Date.now();
+  if(m.type==="join"){p.name=safeName(m.name);const allowed=["mage","archer","rogue","cleric","guardian","knight"];p.classId=allowed.includes(m.classId)?m.classId:"knight";p.maxHp=Math.max(60,Math.min(250,Number(m.maxHp)||140));p.hp=p.maxHp;p.atk=Math.max(5,Math.min(60,Number(m.atk)||20));p.def=Math.max(0,Math.min(30,Number(m.def)||8));broadcast({type:"notice",text:p.name+" 進入了亞丁世界。"});broadcast(snap());return;}
+  if(m.type==="position"){const x=Number(m.x),y=Number(m.y);if(!Number.isFinite(x)||!Number.isFinite(y))return;const dt=Math.max(.05,(now-p.lastPosition)/1000),maxStep=5*dt+.7,dx=x-p.x,dy=y-p.y,l=Math.hypot(dx,dy),scale=l>maxStep?maxStep/l:1;p.x=Math.max(-35,Math.min(35,p.x+dx*scale));p.y=Math.max(-35,Math.min(35,p.y+dy*scale));p.lastPosition=now;p.facing=Math.max(0,Math.min(7,Number(m.facing)||2));p.animState=["idle","walk","attack","hurt","dead"].includes(m.animState)?m.animState:"walk";return;}
+  if(m.type==="attack"){const target=mobs.find(v=>v.id===String(m.targetId));if(!target)return;attack(p,{...target,skill:!!m.skill});const real=mobs.find(v=>v.id===target.id);if(real){const skill=!!m.skill;if(skill&&p.mp<8)return;if(skill)p.mp-=8;const damage=Math.max(1,p.atk+(skill?Math.floor(p.atk*.9):Math.floor(Math.random()*5)));real.hp-=damage;real.targetId=p.id;real.state="chase";if(real.hp<=0){real.hp=0;real.alive=false;real.state="dead";real.respawnAt=Date.now()+9000;p.gold+=real.gold+Math.floor(Math.random()*5);p.xp+=real.xp;}}broadcast(snap());return;}
+  if(m.type==="chat"){if(now-p.lastChat<650)return;p.lastChat=now;const text=String(m.text||"").replace(/[\u0000-\u001f]/g,"").trim().slice(0,120);if(text)broadcast({type:"chat",id,name:p.name,text,at:now});}
+ });
+ ws.on("close",()=>{players.delete(id);broadcast({type:"notice",text:p.name+" 離開了亞丁世界。"});broadcast(snap());});ws.on("error",()=>{});
 });
-ws.on("close",()=>{players.delete(id);broadcast({type:"notice",text:player.name+" 離開了亞丁世界。"});broadcast(snapshot());});ws.on("error",()=>{});ws.send(JSON.stringify(snapshot()));});
+setInterval(()=>{updateAI(.1,Date.now());broadcast(snap());},100);
 setInterval(()=>{for(const p of players.values())if(p.ws.readyState===WebSocket.OPEN&&Date.now()-p.lastPing>25000){p.lastPing=Date.now();p.ws.ping();}},15000);
-server.listen(PORT,"0.0.0.0",()=>console.log("Legend Online realtime server listening on "+PORT));
+httpServer.listen(PORT,"0.0.0.0",()=>console.log("Aden authoritative world server on "+PORT));
