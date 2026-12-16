@@ -1,0 +1,10 @@
+{
+  "name": "legend-online-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Realtime multiplayer gateway for Aden Legend Online",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" }
+}
