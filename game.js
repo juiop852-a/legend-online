@@ -79,6 +79,7 @@ function getHeroFrame(classId,action,dir,frame){
  if(dead){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-18,-4,36,7);}
  g.restore();heroSpriteCache.set(key,c);return c;
 }
+window.adenDrawHeroSprite=(targetCtx,classId,state,dir,x,y,scale=1)=>{const f=Math.floor(performance.now()/90)%4,s=getHeroFrame(classId||'mage',state||'idle',Math.max(0,Math.min(7,dir||0)),f);targetCtx.drawImage(s,x-24*scale,y-61*scale,48*scale,64*scale);};
 function getMonsterFrame(kind,state,dir,frame){
  const key=kind+'_'+state+'_'+dir+'_'+frame;if(monsterSpriteCache.has(key))return monsterSpriteCache.get(key);
  const c=document.createElement('canvas');c.width=48;c.height=48;const g=c.getContext('2d');
