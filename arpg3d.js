@@ -147,7 +147,35 @@ function makeFallbackHero(){const g=new THREE.Group(),def=classDefs[state.class]
 async function loadHero(){try{const gltf=await asset(classDefs[state.class]?.model||'knight');player=SkeletonUtils.clone(gltf.scene);player.scale.setScalar(.72);player.position.set(-8,0,0);player.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(player);playerMixer=new THREE.AnimationMixer(player);for(const clip of gltf.animations){const a=playerMixer.clipAction(clip);playerActions[clip.name]=a}playHero('Idle');attachWeapon();applyGearLook()}catch(e){console.warn('hero model fallback',e);player=makeFallbackHero();player.position.set(-8,0,0);scene.add(player)}}
 function playHero(name){if(!playerMixer)return;const clip=Object.keys(playerActions).find(k=>k.toLowerCase().includes(name.toLowerCase()))||Object.keys(playerActions)[0];if(!clip)return;const next=playerActions[clip];if(activeAction===next)return;next.reset().fadeIn(.18).play();if(activeAction)activeAction.fadeOut(.18);activeAction=next}
 function addEnvModel(key,x,z,scale=1,rot=0){asset(key).then(g=>{const o=g.scene.clone(true);o.position.set(x,0,z);o.scale.setScalar(scale);o.rotation.y=rot;o.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});scene.add(o);decor.push(o)}).catch(()=>{if(key==='tree')fallbackTree(x,z);else fallbackBuilding(x,z)})}
-function addEnemyModel(key,x,z,level=1){asset(key).then(g=>{const model=SkeletonUtils.clone(g.scene);model.scale.setScalar(key==='orc'?.8:.75);model.position.set(x,0,z);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(model);const mix=new THREE.AnimationMixer(model),acts={};g.animations.forEach(c=>acts[c.name]=mix.clipAction(c));const idle=Object.keys(acts).find(n=>/idle/i.test(n));if(idle)acts[idle].play();const e={model,mix,acts,kind:key,hp:key==='orc'?85:55,maxHp:key==='orc'?85:55,level,x,z,attack:1.2,speed:key==='orc'?2.1:2.5,aggro:8,dead:false,respawn:0,attackWait:Math.random()*.7};enemies.push(e)}).catch(()=>spawnFallbackEnemy(x,z,key))}
+function addEnemySilhouette(model,key){
+ const previous=model.getObjectByName('enemySilhouette');if(previous)model.remove(previous);
+ model.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const h=Math.max(1.2,size.y),cx=center.x-model.position.x,cz=center.z-model.position.z;
+ const g=new THREE.Group();g.name='enemySilhouette';model.add(g);
+ const steel=new THREE.MeshStandardMaterial({color:key==='orc'?0x493d2b:0x686b68,metalness:.78,roughness:.34});
+ const trim=new THREE.MeshStandardMaterial({color:key==='orc'?0x9a6336:0x8c784f,metalness:.65,roughness:.4});
+ const glow=new THREE.MeshStandardMaterial({color:key==='orc'?0xe9a34d:0x9de8d9,emissive:key==='orc'?0x8b3108:0x1d8274,emissiveIntensity:1.8});
+ const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(cx+x,y,cz+z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
+ if(key==='orc'){
+  add(new THREE.BoxGeometry(size.x*.72,h*.22,.2),steel,0,h*.58,.06);
+  for(const side of [-1,1]){
+   add(new THREE.SphereGeometry(size.x*.18,12,10),steel,side*size.x*.34,h*.76,0,0,0,side*.2);
+   add(new THREE.ConeGeometry(.075,h*.17,7),trim,side*size.x*.15,h*.89,.13,0,0,side*-.25);
+   add(new THREE.ConeGeometry(.055,h*.13,7),trim,side*size.x*.12,h*.37,.16,0,0,Math.PI);
+   add(new THREE.SphereGeometry(.045,8,8),glow,side*size.x*.09,h*.79,size.z*.3);
+  }
+  add(new THREE.BoxGeometry(size.x*.55,.09,.12),trim,0,h*.46,.13);
+ }else{
+  // corroded cuirass, shoulder rings and spectral eye sockets
+  add(new THREE.BoxGeometry(size.x*.52,h*.25,.12),steel,0,h*.55,.08);
+  for(const side of [-1,1]){
+   add(new THREE.TorusGeometry(size.x*.13,.035,6,14),trim,side*size.x*.31,h*.73,0,Math.PI/2,0,side*.18);
+   add(new THREE.SphereGeometry(.045,8,8),glow,side*size.x*.085,h*.83,size.z*.3);
+  }
+  add(new THREE.BoxGeometry(size.x*.28,h*.28,.08),trim,size.x*.43,h*.38,.12,0,0,-.18);
+ }
+}
+function addEnemyModel(key,x,z,level=1){asset(key).then(g=>{const model=SkeletonUtils.clone(g.scene);model.scale.setScalar(key==='orc'?.8:.75);model.position.set(x,0,z);addEnemySilhouette(model,key);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(model);const mix=new THREE.AnimationMixer(model),acts={};g.animations.forEach(c=>acts[c.name]=mix.clipAction(c));const idle=Object.keys(acts).find(n=>/idle/i.test(n));if(idle)acts[idle].play();const e={model,mix,acts,kind:key,hp:key==='orc'?85:55,maxHp:key==='orc'?85:55,level,x,z,attack:1.2,speed:key==='orc'?2.1:2.5,aggro:8,dead:false,respawn:0,attackWait:Math.random()*.7};enemies.push(e)}).catch(()=>spawnFallbackEnemy(x,z,key))}
 function spawnFallbackEnemy(x,z,key){const group=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.8,5,8),material(key==='orc'?0x54733c:0xaaa38e));body.position.y=1;group.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),material(key==='orc'?0x597d45:0xd0c9b5));head.position.y=1.75;group.add(head);group.position.set(x,0,z);scene.add(group);enemies.push({model:group,mix:null,acts:{},kind:key,hp:50,maxHp:50,level:1,x,z,attack:1.2,speed:2,aggro:8,dead:false,respawn:0,attackWait:1})}
 function addNPC(x,z,kind='rogue'){addEnvModel('house',x,z,.9,Math.random()*6);asset(kind).then(g=>{const m=SkeletonUtils.clone(g.scene);m.scale.setScalar(.65);m.position.set(x,0,z+1.5);m.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(m);actors.push(m)}).catch(()=>{})}
 function buildWorld(){addEnvModel('hall',-13,-10,1.65,.2);addEnvModel('house',-4,-12,1.25,.7);addEnvModel('tower',-19,-3,1.3,.2);for(let i=0;i<9;i++)addEnvModel('wall',-22+i*2.6,-17,1.0,0);for(let i=0;i<34;i++){const x=THREE.MathUtils.randFloat(-29,29),z=THREE.MathUtils.randFloat(-28,27);if(x<-2&&z<-7)continue;addEnvModel(Math.random()<.78?'tree':'rock',x,z,THREE.MathUtils.randFloat(.65,1.45),Math.random()*6)}for(let i=0;i<8;i++){const grave=box(THREE.MathUtils.randFloat(8,25),.55,THREE.MathUtils.randFloat(5,24),.55,1.1,.22,material(0x55534b));grave.rotation.y=Math.random()*.5;}for(const [x,z] of [[-17,-5],[-7,-16],[1,-8],[4,1],[-22,2],[12,8],[20,16]])torch(x,z);
