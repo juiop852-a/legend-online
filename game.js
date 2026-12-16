@@ -2,15 +2,16 @@
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
 const W=canvas.width,H=canvas.height;
 const classes={
- knight:{name:'騎士',tag:'前線守護者',hp:140,mp:25,atk:15,def:8,icon:'♜',desc:'高防禦與穩定近戰，適合正面迎戰。'},
- mage:{name:'法師',tag:'元素術士',hp:85,mp:90,atk:19,def:2,icon:'✦',desc:'魔力充沛，擅長遠距離元素攻擊。'},
- elf:{name:'妖精',tag:'森林遊俠',hp:105,mp:65,atk:16,def:4,icon:'❧',desc:'敏捷靈巧，擅長弓術與快速移動。'},
- darkelf:{name:'黑暗妖精',tag:'暗影刺客',hp:100,mp:45,atk:22,def:3,icon:'☾',desc:'爆發力極高，專精迅捷致命的攻擊。'},
- royal:{name:'王族',tag:'王權領袖',hp:115,mp:55,atk:14,def:5,icon:'♛',desc:'攻守均衡，適合帶領隊伍冒險。'}
+ mage:{name:'魔法師',tag:'奧術支配者',hp:88,mp:100,atk:21,def:2,icon:'✦',desc:'掌握元素與奧術，擅長遠距離魔法。'},
+ archer:{name:'弓箭手',tag:'森林遊俠',hp:108,mp:60,atk:18,def:4,icon:'➶',desc:'敏捷的遠程獵手，能在移動中精準射擊。'},
+ rogue:{name:'盜賊',tag:'暗影行者',hp:102,mp:45,atk:23,def:3,icon:'☾',desc:'擅長潛行與迅捷雙刃攻擊。'},
+ cleric:{name:'神職者',tag:'聖光使者',hp:118,mp:85,atk:15,def:5,icon:'☼',desc:'運用聖光治癒同伴，也能制裁邪惡。'},
+ guardian:{name:'守衛者',tag:'鋼鐵壁壘',hp:155,mp:35,atk:16,def:10,icon:'⬟',desc:'重裝防禦專家，能承受大量傷害。'},
+ knight:{name:'騎士',tag:'王國戰刃',hp:140,mp:40,atk:20,def:8,icon:'♜',desc:'精通近戰武技，攻守兼備的戰士。'}
 };
 let currentClass='knight';
 let player={name:'冒險者',classId:'knight',x:0,y:0,hp:140,maxHp:140,mp:25,maxMp:25,level:1,xp:0,gold:0,potions:3,atk:15,def:8};
-let mobs=[],keys={},selected=null,resting=false,lastRegen=0,lastFrame=0,attackCooldown=0,moveTarget=null;
+let mobs=[],keys={},selected=null,resting=false,lastRegen=0,lastFrame=0,attackCooldown=0,moveTarget=null,worldOnline=false,facing=2,animState='idle',animClock=0;
 const WORLD={minX:-35,maxX:35,minY:-35,maxY:35};
 const trees=[];
 for(let y=-30;y<=30;y+=5)for(let x=-30;x<=30;x+=5)if(Math.sin(x*12.3+y*7.1)>.15 && !(Math.abs(x)<7&&Math.abs(y)<7))trees.push({x:x+Math.sin(y)*1.4,y:y+Math.cos(x)*1.4,r:.48});
@@ -62,18 +63,22 @@ function pixelMob(m){
 }
 function pixelPlayer(){
  const p=screen(player.x,player.y),c=classes[currentClass];ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));
+ const moving=!!(keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright||moveTarget);
+ if(animState==='idle'||animState==='walk')animState=moving?'walk':'idle';
+ const frame=Math.floor(animClock*(animState==='walk'?9:animState==='attack'?12:6))%4,swing=Math.sin(frame*Math.PI/2),lean=animState==='attack'?2:animState==='hurt'?-2:0;
+ const dirs=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]],dv=dirs[facing]||dirs[2];ctx.scale(dv[0]===-1?-1:1,1);ctx.translate(0,lean);
  ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(-12,4,24,5);
  ctx.fillStyle=currentClass==='mage'?'#292b59':currentClass==='elf'?'#234b32':currentClass==='darkelf'?'#211d32':currentClass==='royal'?'#49301f':'#45566a';
  ctx.fillRect(-10,-24,20,25);ctx.fillRect(-13,-20,5,14);ctx.fillRect(8,-20,5,14);
  ctx.fillStyle=c.main;ctx.fillRect(-8,-23,16,16);ctx.fillStyle=c.trim;ctx.fillRect(-2,-22,4,15);
- ctx.fillStyle='#302b28';ctx.fillRect(-8,0,6,9);ctx.fillRect(3,0,6,9);
+ const legSwing=animState==='walk'?swing*3:0;ctx.fillStyle='#302b28';ctx.fillRect(-8+legSwing,0,6,9);ctx.fillRect(3-legSwing,0,6,9);
  ctx.fillStyle='#d9a77e';ctx.fillRect(-6,-36,12,12);
  ctx.fillStyle=currentClass==='knight'?'#c4cbd2':currentClass==='mage'?'#d7c4a2':currentClass==='elf'?'#8d684a':currentClass==='darkelf'?'#322a40':'#b98942';ctx.fillRect(-7,-39,14,6);
  if(currentClass==='knight'){ctx.fillStyle=c.trim;ctx.fillRect(-8,-42,16,4);ctx.fillRect(-2,-47,4,6);}
  if(currentClass==='elf'||currentClass==='darkelf'){ctx.fillStyle=c.trim;ctx.fillRect(-13,-38,6,3);ctx.fillRect(7,-38,6,3);}
- ctx.fillStyle='#c5c9c8';ctx.fillRect(11,-24,3,24);ctx.fillStyle=c.trim;ctx.fillRect(9,-28,7,5);
+ ctx.fillStyle='#c5c9c8';ctx.save();ctx.translate(animState==='attack'?frame*2:0,0);ctx.fillRect(11,-24,3,24);ctx.fillStyle=c.trim;ctx.fillRect(9,-28,7,5);ctx.restore();
  if(currentClass==='mage'){ctx.fillStyle='#7ed7ff';ctx.fillRect(10,-41,6,6);}
- ctx.restore();ctx.textAlign='center';ctx.font='bold 11px sans-serif';ctx.fillStyle='#f7e3ad';ctx.strokeStyle='#21190f';ctx.lineWidth=3;ctx.strokeText(player.name,p.x,p.y-53);ctx.fillText(player.name,p.x,p.y-53);
+ if(animState==='hurt'){ctx.globalAlpha=.65;ctx.fillStyle='#ff5544';ctx.fillRect(-14,-45,28,50);}if(animState==='dead'){ctx.rotate(Math.PI/2);ctx.globalAlpha=.75;ctx.fillStyle='#222';ctx.fillRect(-12,-6,24,12);}ctx.restore();ctx.textAlign='center';ctx.font='bold 11px sans-serif';ctx.fillStyle='#f7e3ad';ctx.strokeStyle='#21190f';ctx.lineWidth=3;ctx.strokeText(player.name,p.x,p.y-53);ctx.fillText(player.name,p.x,p.y-53);
 }
 function render(){
  drawGround();
@@ -90,10 +95,11 @@ function updateUI(){
 }
 function gainXP(n){player.xp+=n;while(player.xp>=player.level*100){player.xp-=player.level*100;player.level++;player.maxHp+=18;player.maxMp+=5;player.hp=player.maxHp;player.mp=player.maxMp;player.atk+=3;player.def++;notify('升級！你現在是 '+player.level+' 級！');log('恭喜升到 '+player.level+' 級，能力提升！');}}
 function nearest(){return mobs.filter(m=>m.alive).sort((a,b)=>dist(a,player)-dist(b,player))[0];}
-function hitPlayer(m){const damage=Math.max(1,m.atk-player.def);player.hp=Math.max(0,player.hp-damage);log(m.name+'攻擊你，造成 '+damage+' 點傷害。');if(player.hp===0){player.hp=player.maxHp;player.x=0;player.y=0;player.gold=Math.floor(player.gold*.9);notify('你被擊倒，已返回村莊。');log('角色在村莊復活。');}}
+function hitPlayer(m){animState='hurt';setTimeout(()=>{if(animState==='hurt')animState='idle';},260);const damage=Math.max(1,m.atk-player.def);player.hp=Math.max(0,player.hp-damage);log(m.name+'攻擊你，造成 '+damage+' 點傷害。');if(player.hp===0){animState='dead';player.hp=player.maxHp;player.x=0;player.y=0;player.gold=Math.floor(player.gold*.9);notify('你被擊倒，已返回村莊。');log('角色在村莊復活。');}}
 function attack(skill=false){
  let m=selected&&selected.alive?selected:nearest();if(!m){notify('附近沒有可攻擊的怪物');return;}
  if(dist(m,player)> (skill?5:1.65)){notify('距離太遠，請靠近怪物');return;}
+ if(worldOnline){animState='attack';window.dispatchEvent(new CustomEvent('aden-attack-request',{detail:{targetId:m.id,skill}}));return;}
  if(skill){if(player.mp<8){notify('魔力不足');return;}player.mp-=8;}
  const damage=player.atk+(skill?Math.floor(player.atk*.9):Math.floor(Math.random()*5));m.hp-=damage;m.flash=.15;
  log((skill?'強力攻擊':'攻擊')+m.name+'，造成 '+damage+' 點傷害。');
@@ -138,12 +144,12 @@ function update(dt,now){
  const speed=4.1;let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
  if(moveTarget){const vx=moveTarget.x-player.x,vy=moveTarget.y-player.y,l=Math.hypot(vx,vy);if(l<.18)moveTarget=null;else{dx=vx/l;dy=vy/l;}}
  if(dx||dy){const l=Math.hypot(dx,dy);dx/=l;dy/=l;const nx=player.x+dx*speed*dt,ny=player.y+dy*speed*dt;if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny;resting=false;}
- updateAI(dt,now);
+ if(!worldOnline)updateAI(dt,now);
  attackCooldown-=dt;
  if(selected&&selected.alive&&dist(selected,player)<1.55&&attackCooldown<=0){attackCooldown=1.05;attack(false);}
  if(resting){player.hp=Math.min(player.maxHp,player.hp+dt*2);player.mp=Math.min(player.maxMp,player.mp+dt*2);}
  else if(now-lastRegen>5000){lastRegen=now;player.mp=Math.min(player.maxMp,player.mp+1);}
- window.dispatchEvent(new CustomEvent('aden-player-position',{detail:{x:player.x,y:player.y,name:player.name,classId:currentClass}}));
+ if(dx||dy){facing=Math.round((Math.atan2(dy,dx)+Math.PI*2)%(Math.PI*2)/(Math.PI/4))%8;}animClock+=dt;window.dispatchEvent(new CustomEvent('aden-player-position',{detail:{x:player.x,y:player.y,name:player.name,classId:currentClass,facing,animState}}));
 }
 function loop(now){const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;update(dt,now);render();requestAnimationFrame(loop);}
 window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(document.activeElement&&['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;keys[k]=true;if(k===' '){attack();}});
@@ -157,6 +163,6 @@ $('reset').onclick=()=>{const c=classes[currentClass];player={name:player.name,c
 function openCharacterCreator(){const modal=$('characterCreator');if(!modal)return;modal.classList.add('open');modal.setAttribute('aria-hidden','false');renderClassChoices();updatePreview();}
 function renderClassChoices(){const wrap=$('classChoices');if(!wrap)return;wrap.innerHTML=Object.entries(classes).map(([id,c])=>'<button type="button" class="class-choice '+(id===currentClass?'active':'')+'" data-class="'+id+'"><span class="class-emblem">'+c.icon+'</span><b>'+c.name+'</b><small>'+c.tag+'</small></button>').join('');wrap.querySelectorAll('[data-class]').forEach(btn=>btn.addEventListener('click',()=>{currentClass=btn.dataset.class;renderClassChoices();updatePreview();}));}
 function updatePreview(){const c=classes[currentClass];$('previewName').textContent=c.name;$('previewTag').textContent=c.tag;$('previewDesc').textContent=c.desc;$('previewAvatar').className='preview-avatar '+currentClass;$('previewAvatar').textContent=c.icon;$('previewStats').innerHTML='<div><span>生命</span><i><b style="width:'+Math.round(c.hp/140*100)+'%"></b></i><strong>'+c.hp+'</strong></div><div><span>魔力</span><i><b style="width:'+Math.round(c.mp/90*100)+'%"></b></i><strong>'+c.mp+'</strong></div><div><span>攻擊</span><i><b style="width:'+Math.round(c.atk/22*100)+'%"></b></i><strong>'+c.atk+'</strong></div><div><span>防禦</span><i><b style="width:'+Math.round(c.def/8*100)+'%"></b></i><strong>'+c.def+'</strong></div>';}
-$('createCharacter').onclick=()=>{const c=classes[currentClass],name=($('characterName').value||'').trim().slice(0,12)||'冒險者';player.name=name;player.classId=currentClass;player.hp=c.hp;player.maxHp=c.hp;player.mp=c.mp;player.maxMp=c.mp;player.atk=c.atk;player.def=c.def;player.x=0;player.y=0;$('charName').textContent=name;$('avatarClass').textContent=c.icon;window.dispatchEvent(new CustomEvent('aden-character-created',{detail:{name,classId:currentClass}}));$('characterCreator').classList.remove('open');$('characterCreator').setAttribute('aria-hidden','true');notify('歡迎 '+name+'，'+c.name+'！');log('你以'+c.name+'身分踏入亞丁世界。');updateUI();};
-openCharacterCreator();log('歡迎來到亞丁世界。WASD可連續移動，點擊地面可自動前往。');updateUI();requestAnimationFrame(loop);
+$('createCharacter').onclick=()=>{const c=classes[currentClass],name=($('characterName').value||'').trim().slice(0,12)||'冒險者';player.name=name;player.classId=currentClass;player.hp=c.hp;player.maxHp=c.hp;player.mp=c.mp;player.maxMp=c.mp;player.atk=c.atk;player.def=c.def;player.x=0;player.y=0;$('charName').textContent=name;$('avatarClass').textContent=c.icon;window.dispatchEvent(new CustomEvent('aden-character-created',{detail:{name,classId:currentClass,hp:player.hp,maxHp:player.maxHp,atk:player.atk,def:player.def}}));$('characterCreator').classList.remove('open');$('characterCreator').setAttribute('aria-hidden','true');notify('歡迎 '+name+'，'+c.name+'！');log('你以'+c.name+'身分踏入亞丁世界。');updateUI();};
+window.addEventListener('aden-world-state',e=>{worldOnline=true;const d=e.detail||{};if(Array.isArray(d.mobs)){mobs=d.mobs;if(selected)selected=mobs.find(m=>m.id===selected.id)||null;}const me=(d.players||[]).find(p=>p.id===window.adenMyId);if(me&&Number.isFinite(me.hp)){player.hp=me.hp;updateUI();}});openCharacterCreator();log('歡迎來到亞丁世界。WASD自由移動，點擊地面前往。');updateUI();requestAnimationFrame(loop);
 })();
