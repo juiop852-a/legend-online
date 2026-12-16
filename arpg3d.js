@@ -90,6 +90,8 @@ function showTip(item){$('itemTip').innerHTML='<b class="rarity-'+item.rarity+'"
 function attachWeapon(){if(!player)return;const old=player.getObjectByName('equippedWeapon');if(old)old.parent.remove(old);const item=state.equipment.weapon;if(!item)return;const grp=new THREE.Group();grp.name='equippedWeapon';const blade=new THREE.Mesh(new THREE.BoxGeometry(.1,.95,.045),new THREE.MeshStandardMaterial({color:item.rarity==='legendary'?0xffb13b:0xc8d4dd,metalness:.9,roughness:.18,emissive:0x282018}));blade.position.y=.55;const guard=new THREE.Mesh(new THREE.BoxGeometry(.55,.09,.12),material(0x9a7136,.35,.8));guard.position.y=.08;const grip=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.35,8),material(0x38251a));grip.position.y=-.12;grp.add(blade,guard,grip);let hand=null;player.traverse(o=>{if(o.isBone&&/hand.?r|r.?hand|right.?hand/i.test(o.name))hand=o});if(hand){hand.add(grp);grp.position.set(0,0,0)}else{grp.position.set(.48,.9,.08);player.add(grp)}}
 function addClassArmorArt(){
  if(!player)return;
+ const previous=player.getObjectByName('classArmorArt');if(previous)player.remove(previous);
+ const art=new THREE.Group();art.name='classArmorArt';player.add(art);
  const cls=state.class,base={mage:0x342c62,archer:0x48583b,rogue:0x252832,cleric:0xb6a47a,guardian:0x465a6d,knight:0x56616c}[cls]||0x56616c;
  const metal=new THREE.MeshStandardMaterial({color:base,metalness:.72,roughness:.3});
  const edge=new THREE.MeshStandardMaterial({color:0xb18a4e,metalness:.86,roughness:.24});
