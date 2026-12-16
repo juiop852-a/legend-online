@@ -11,7 +11,7 @@ const classes={
 };
 let currentClass='mage';
 let player={name:'冒險者',classId:'mage',x:0,y:0,hp:88,maxHp:88,mp:100,maxMp:100,level:1,xp:0,gold:0,potions:3,atk:21,def:2};
-let mobs=[],keys={},selected=null,resting=false,lastRegen=0,lastFrame=0,attackCooldown=0,moveTarget=null,worldOnline=false,facing=2,animState='idle',animClock=0,autoHunt=false,kills=0,lastAliveMap=new Map();
+let mobs=[],keys={},selected=null,resting=false,lastRegen=0,lastFrame=0,attackCooldown=0,moveTarget=null,worldOnline=false,facing=2,animState='idle',animClock=0,autoHunt=false,kills=0,lastAliveMap=new Map(),pendingSkill=null;
 const WORLD={minX:-35,maxX:35,minY:-35,maxY:35};
 const trees=[];
 for(let y=-30;y<=30;y+=5)for(let x=-30;x<=30;x+=5)if(Math.sin(x*12.3+y*7.1)>.15 && !(Math.abs(x)<7&&Math.abs(y)<7))trees.push({x:x+Math.sin(y)*1.4,y:y+Math.cos(x)*1.4,r:.48});
@@ -176,10 +176,10 @@ function nearest(){return mobs.filter(m=>m.alive).sort((a,b)=>dist(a,player)-dis
 function hitPlayer(m){animState='hurt';setTimeout(()=>{if(animState==='hurt')animState='idle';},260);const damage=Math.max(1,m.atk-player.def);player.hp=Math.max(0,player.hp-damage);log(m.name+'攻擊你，造成 '+damage+' 點傷害。');if(player.hp===0){animState='dead';player.hp=player.maxHp;player.x=0;player.y=0;player.gold=Math.floor(player.gold*.9);notify('你被擊倒，已返回村莊。');log('角色在村莊復活。');}}
 function attack(skill=false){
  let m=selected&&selected.alive?selected:nearest();if(!m){notify('附近沒有可攻擊的怪物');return;}
- if(dist(m,player)> (skill?6:2.1)){selected=m;moveTarget={x:m.x,y:m.y};notify('正在接近 '+m.name);return;}
+ const skillRange={mage:7,archer:8,rogue:2.5,cleric:6,guardian:2.5,knight:2.5}[currentClass]||6;if(dist(m,player)> (skill?skillRange:2.1)){selected=m;pendingSkill=skill;moveTarget={x:m.x,y:m.y};notify('正在接近 '+m.name);return;}pendingSkill=null;
  if(worldOnline){const cost=skill?(currentClass==='mage'?12:currentClass==='cleric'?10:8):0;if(cost&&player.mp<cost){notify('魔力不足');return;}animState='attack';setTimeout(()=>{if(animState==='attack')animState='idle';},360);window.dispatchEvent(new CustomEvent('aden-attack-request',{detail:{targetId:m.id,skill}}));return;}
- if(skill){if(player.mp<8){notify('魔力不足');return;}player.mp-=8;}
- const damage=player.atk+(skill?Math.floor(player.atk*.9):Math.floor(Math.random()*5));m.hp-=damage;m.flash=.15;
+ const cost=skill?(currentClass==='mage'?12:currentClass==='cleric'?10:8):0;if(cost&&player.mp<cost){notify('魔力不足');return;}if(cost)player.mp-=cost;
+ const mult={mage:2,archer:1.8,rogue:2.15,cleric:1.55,guardian:1.45,knight:1.7}[currentClass]||1.5;const damage=Math.floor(player.atk*(skill?mult:1)+Math.random()*3);m.hp-=damage;m.flash=.15;
  log((skill?'強力攻擊':'攻擊')+m.name+'，造成 '+damage+' 點傷害。');
  if(m.hp<=0){kills++;m.alive=false;m.state='dead';player.gold+=m.gold+Math.floor(Math.random()*5);gainXP(m.xp);log('擊敗 '+m.name+'！獲得 '+m.xp+' 經驗與金幣。');selected=null;m.respawn=Date.now()+9000;notify('擊敗 '+m.name+'！');}
  else {m.state='chase';}
@@ -220,11 +220,11 @@ function updateAI(dt,now){
 }
 function update(dt,now){
  const speed=4.1;let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
- if(moveTarget){const vx=moveTarget.x-player.x,vy=moveTarget.y-player.y,l=Math.hypot(vx,vy);if(l<.18)moveTarget=null;else{dx=vx/l;dy=vy/l;}}
+ if(moveTarget){const vx=moveTarget.x-player.x,vy=moveTarget.y-player.y,l=Math.hypot(vx,vy),skillRange={mage:7,archer:8,rogue:2.5,cleric:6,guardian:2.5,knight:2.5}[currentClass]||6;if(pendingSkill&&selected&&selected.alive&&dist(selected,player)<=skillRange){moveTarget=null;dx=0;dy=0;}else if(l<.18)moveTarget=null;else{dx=vx/l;dy=vy/l;}}
  if((dx||dy)&&player.hp>0){const l=Math.hypot(dx,dy);dx/=l;dy/=l;const nx=player.x+dx*speed*dt,ny=player.y+dy*speed*dt;if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny;resting=false;}
  if(!worldOnline)updateAI(dt,now);
  attackCooldown-=dt;
- if(autoHunt&&(!selected||!selected.alive)){selected=nearest();}if(autoHunt&&selected&&selected.alive){if(dist(selected,player)>1.8){moveTarget={x:selected.x,y:selected.y};}else if(attackCooldown<=0){attackCooldown=1.05;attack(false);}}else if(selected&&selected.alive&&dist(selected,player)<1.55&&attackCooldown<=0){attackCooldown=1.05;attack(false);}
+ if(autoHunt&&(!selected||!selected.alive)){selected=nearest();}if(autoHunt&&selected&&selected.alive){if(dist(selected,player)>1.8){moveTarget={x:selected.x,y:selected.y};}else if(attackCooldown<=0){attackCooldown=1.05;attack(false);}}else if(selected&&selected.alive&&dist(selected,player)<(pendingSkill?({mage:7,archer:8,rogue:2.5,cleric:6,guardian:2.5,knight:2.5}[currentClass]||6):1.55)&&attackCooldown<=0){attackCooldown=1.05;const useSkill=pendingSkill===true;pendingSkill=null;attack(useSkill);}
  if(player.hp<=0){moveTarget=null;keys={};}if(resting&&!worldOnline){player.hp=Math.min(player.maxHp,player.hp+dt*2);player.mp=Math.min(player.maxMp,player.mp+dt*2);}
  else if(!worldOnline&&now-lastRegen>5000){lastRegen=now;player.mp=Math.min(player.maxMp,player.mp+1);}
  if(dx||dy){facing=Math.round((Math.atan2(dx,-dy)+Math.PI*2)%(Math.PI*2)/(Math.PI/4))%8;}animClock+=dt;if(now-(window.adenLastSave||0)>1500){window.adenLastSave=now;saveGame();}window.dispatchEvent(new CustomEvent('aden-player-position',{detail:{x:player.x,y:player.y,name:player.name,classId:currentClass,facing,animState}}));
