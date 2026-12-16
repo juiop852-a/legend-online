@@ -97,7 +97,7 @@ function addClassArmorArt(){
  const edge=new THREE.MeshStandardMaterial({color:0xb18a4e,metalness:.86,roughness:.24});
  const leather=new THREE.MeshStandardMaterial({color:0x302018,roughness:.9});
  const cloth=new THREE.MeshStandardMaterial({color:cls==='mage'?0x21163d:cls==='cleric'?0xd2c39a:cls==='archer'?0x35472d:0x4c2022,roughness:.95,side:THREE.DoubleSide});
- const add=(geo,mat,pos,rot)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;player.add(m);return m};
+ const add=(geo,mat,pos,rot)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;art.add(m);return m};
  // layered pauldrons, gorget, belt, hanging tabard, vambraces and greaves
  for(const side of [-1,1]){
   add(new THREE.SphereGeometry(.29,16,12),metal,[side*.43,1.48,0],[0,0,side*-.22]);
@@ -112,9 +112,17 @@ function addClassArmorArt(){
  if(cls==='mage'||cls==='cleric'){
   add(new THREE.ConeGeometry(.2,.52,8),cloth,[0,1.92,-.04]);
   add(new THREE.OctahedronGeometry(.105),new THREE.MeshStandardMaterial({color:cls==='mage'?0x58aaff:0xffdf8a,emissive:cls==='mage'?0x123b88:0x77501a,emissiveIntensity:1.2}),[0,1.28,.39]);
+  // layered robe panels and illuminated shoulder seals
+  for(const side of [-1,1]){add(new THREE.BoxGeometry(.18,.62,.055),cloth,[side*.22,.78,-.27],[0,0,side*.08]);add(new THREE.OctahedronGeometry(.075),edge,[side*.43,1.5,.12]);}
  }else{
   add(new THREE.BoxGeometry(.12,.5,.09),edge,[0,1.38,.28]);
+  // sculpted crest, rivets and segmented waist plates
+  add(new THREE.ConeGeometry(.13,.38,6),edge,[0,1.96,-.02]);
+  for(const side of [-1,1]){add(new THREE.SphereGeometry(.055,10,8),edge,[side*.43,1.48,.22]);add(new THREE.BoxGeometry(.2,.24,.08),metal,[side*.18,.52,.18],[0,0,side*.08]);}
  }
+ // a split, weighted back mantle gives each silhouette a readable outline
+ const mantleMat=new THREE.MeshStandardMaterial({color:cls==='mage'?0x211638:cls==='archer'?0x263c27:cls==='cleric'?0x9c8759:0x3a2022,roughness:.98,side:THREE.DoubleSide});
+ for(const side of [-1,1]){const panel=add(new THREE.BoxGeometry(.29,.86,.07),mantleMat,[side*.17,.86,-.31],[side*.09,0,side*.04]);panel.scale.y=cls==='guardian'||cls==='knight'?1.08:1;}
 }
 function attachArmor(){
  if(!player)return;
