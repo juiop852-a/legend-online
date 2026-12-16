@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>亞丁傳說：暗影王座 — 3D Action RPG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/arpg.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="boot"><div class="sigil">✠</div><h1>亞丁傳說</h1><p>暗影王座 · THE SHADOW THRONE</p><div class="bootbar"><i id="bootProgress"></i></div><small id="bootText">正在喚醒亞丁大陸…</small></div>
+<div id="game">
+<header class="top"><a href="/" class="brand">亞丁傳說 <small>THE SHADOW THRONE</small></a><div class="topzone"><span class="live"></span><span id="zoneName">亞丁城外 · 灰燼荒原</span><span id="coords">座標 0, 0</span></div><div class="topright"><button id="mapBtn">地圖 M</button><button id="settingsBtn">設定</button></div></header>
+<main class="stage"><canvas id="world3d"></canvas>
+<div class="leftHud"><div class="portrait"><img id="portrait" src="/assets/class_portraits_atlas.webp"><div><b id="heroName">流亡者</b><small id="heroClass">騎士 · Lv.1</small></div></div><div class="vital"><label>生命 <b id="hpText">160 / 160</b></label><div class="track hp"><i id="hpBar"></i></div><label>魔力 <b id="mpText">55 / 55</b></label><div class="track mp"><i id="mpBar"></i></div><label>經驗 <b id="xpText">0 / 100</b></label><div class="track xp"><i id="xpBar"></i></div></div></div>
+<div class="rightHud"><div class="miniTitle">灰燼荒原 <small>世界地圖</small></div><canvas id="minimap" width="190" height="140"></canvas><div class="quest"><b>主線 · 破碎的封印</b><p>擊敗荒原亡者，收集 8 枚黯淡靈魂石</p><div class="track xp"><i id="questBar"></i></div><small id="questText">靈魂石 0 / 8</small></div></div>
+<div id="floatLayer"></div><div class="combatMsg" id="combatMsg">點擊地面移動，點擊敵人發動攻擊</div>
+<div class="bottomHud"><div class="orb hpOrb"><span>生命</span><b id="orbHp">160</b></div><div class="skillbar"><button data-skill="0" class="skill active"><kbd>1</kbd><span>⚔</span><small>斬擊</small></button><button data-skill="1" class="skill"><kbd>2</kbd><span>✦</span><small>烈焰</small></button><button data-skill="2" class="skill"><kbd>3</kbd><span>◈</span><small>旋風</small></button><button data-skill="3" class="skill"><kbd>4</kbd><span>✧</span><small>戰吼</small></button><button id="hpPotion" class="potion"><kbd>Q</kbd>🧪 <small id="hpPotCount">5</small></button><button id="mpPotion" class="potion"><kbd>W</kbd>🔷 <small id="mpPotCount">3</small></button></div><div class="orb mpOrb"><span>魔力</span><b id="orbMp">55</b></div></div>
+<div class="chat"><div id="feed"><p>【世界】流亡者踏入灰燼荒原。</p><p>【提示】擊敗敵人可取得裝備與靈魂石。</p></div><form id="chatForm"><input id="chatInput" placeholder="輸入訊息…（Enter）"><button>傳送</button></form></div>
+</main>
+<footer class="footer"><span>左鍵點地移動 · 左鍵點敵攻擊 · 右鍵施放技能 · 1–4 技能 · I 背包 · C 角色</span><span>🪙 <b id="gold">0</b> 金幣　⚔ <b id="kills">0</b> 擊殺</span></footer>
+</div>
+<div class="panelShade" id="shade"></div>
+<section class="window characterWindow" id="characterWindow"><header><b>角色 · CHARACTER</b><button data-close>×</button></header><div class="paper"><div class="paperFigure"><div id="paperPreview"></div><div class="equipSlot helm" data-slot="helmet">頭盔</div><div class="equipSlot chest" data-slot="chest">盔甲</div><div class="equipSlot gloves" data-slot="gloves">手套</div><div class="equipSlot boots" data-slot="boots">靴子</div><div class="equipSlot weapon" data-slot="weapon">武器</div><div class="equipSlot offhand" data-slot="offhand">副手</div><div class="equipSlot ring" data-slot="ring">戒指</div><div class="equipSlot amulet" data-slot="amulet">項鍊</div></div><div class="statsPanel"><h3 id="sheetName">流亡者</h3><p id="sheetClass">騎士 · Lv.1</p><div class="statrow"><span>力量</span><b id="strength">18</b></div><div class="statrow"><span>敏捷</span><b id="dexterity">12</b></div><div class="statrow"><span>體力</span><b id="vitality">18</b></div><div class="statrow"><span>智力</span><b id="intellect">8</b></div><hr><div class="statrow"><span>攻擊力</span><b id="attackStat">18–26</b></div><div class="statrow"><span>防禦</span><b id="defenseStat">12</b></div><div class="statrow"><span>暴擊率</span><b id="critStat">5%</b></div><div class="statrow"><span>移動速度</span><b>100%</b></div><button id="allocateBtn">分配屬性點 <b id="statPoints">0</b></button></div></div></section>
+<section class="window inventoryWindow" id="inventoryWindow"><header><b>背包 · INVENTORY</b><button data-close>×</button></header><div class="inventoryTop"><span>🪙 <b id="invGold">0</b></span><span>容量 <b id="invCount">0 / 40</b></span><button id="sortInv">整理背包</button></div><div class="inventoryGrid" id="inventoryGrid"></div><div class="itemTip" id="itemTip">選擇物品查看屬性；點擊裝備即可穿戴。</div></section>
+<section class="window skillsWindow" id="skillsWindow"><header><b>技能 · SKILLS</b><button data-close>×</button></header><div id="skillList"></div></section>
+<section class="window mapWindow" id="mapWindow"><header><b>亞丁大陸 · WORLD MAP</b><button data-close>×</button></header><div class="mapLarge"><div>✦ 亞丁城</div><div>灰燼荒原</div><div>亡者墓園</div><div>黑石礦坑</div></div><p>已探索區域：亞丁城、灰燼荒原</p></section>
+<div id="lootToast"></div>
+<script type="module" src="/arpg3d.js"></script>
+</body></html>
