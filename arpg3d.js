@@ -102,10 +102,11 @@ function showTip(item){const old=state.equipment[item.slot];$('itemTip').innerHT
 function attachWeapon(){
  if(!player)return;const old=player.getObjectByName('equippedWeapon');if(old)old.parent.remove(old);
  const grp=new THREE.Group();grp.name='equippedWeapon';const cls=state.class;
- const steel=new THREE.MeshStandardMaterial({color:0xc8d3d8,metalness:.88,roughness:.2});
+ const weapon=state.equipment.weapon,rarityTint={common:0xb8c1c6,magic:0x5c9de0,rare:0xe2bd54,epic:0xb16be8,legendary:0xff8b39}[weapon?.rarity||'common'];
+ const steel=new THREE.MeshStandardMaterial({color:rarityTint,emissive:rarityTint,emissiveIntensity:weapon?.rarity==='legendary'?.42:weapon?.rarity==='epic'?.2:.035,metalness:.88,roughness:.2});
  const gold=new THREE.MeshStandardMaterial({color:0xa77b3e,metalness:.82,roughness:.25});
  const wood=new THREE.MeshStandardMaterial({color:0x49301d,roughness:.85});
- const crystal=new THREE.MeshStandardMaterial({color:cls==='mage'?0x68baff:0xf0d18b,emissive:cls==='mage'?0x1d65b5:0x8b5a18,emissiveIntensity:1.6,metalness:.25,roughness:.2});
+ const crystal=new THREE.MeshStandardMaterial({color:rarityTint,emissive:rarityTint,emissiveIntensity:weapon?.rarity==='legendary'?2.8:weapon?.rarity==='epic'?2:1.1,metalness:.25,roughness:.2});
  const mesh=(geo,mat,pos,rot)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;grp.add(m);return m};
  if(cls==='mage'||cls==='cleric'){
   mesh(new THREE.CylinderGeometry(.045,.065,1.45,10),wood,[0,.65,0]);
@@ -172,7 +173,7 @@ function attachArmor(){
  if(!player)return;
  player.traverse(o=>{if(o.name.startsWith('gear_'))o.parent?.remove(o)});
  const findBone=patterns=>{let hit=null;player.traverse(o=>{if(o.isBone&&patterns.some(p=>p.test(o.name)))hit=o});return hit};
- const metal=new THREE.MeshStandardMaterial({color:0x8996a6,metalness:.82,roughness:.28}),gold=new THREE.MeshStandardMaterial({color:0xb88b45,metalness:.8,roughness:.24}),leather=new THREE.MeshStandardMaterial({color:0x34231b,roughness:.86});
+ const rarityColor={common:0x8996a6,magic:0x4d83bd,rare:0xc4a34e,epic:0x9863bf,legendary:0xd87932};const armorRarity=Object.values(state.equipment).filter(Boolean).sort((a,b)=>({common:0,magic:1,rare:2,epic:3,legendary:4}[b.rarity]||0)-({common:0,magic:1,rare:2,epic:3,legendary:4}[a.rarity]||0))[0]?.rarity||'common';const metal=new THREE.MeshStandardMaterial({color:rarityColor[armorRarity],metalness:.82,roughness:.28,emissive:rarityColor[armorRarity],emissiveIntensity:armorRarity==='legendary'?.22:armorRarity==='epic'?.1:.015}),gold=new THREE.MeshStandardMaterial({color:0xb88b45,metalness:.8,roughness:.24}),leather=new THREE.MeshStandardMaterial({color:0x34231b,roughness:.86});
  const add=(name,geo,mat,pos,rot,fallback)=>{const bone=findBone(name);const parent=bone||player;const mesh=new THREE.Mesh(geo,mat);mesh.name='gear_'+(name[0]?.source||'part');mesh.position.set(...(bone?pos:(fallback||pos)));if(rot)mesh.rotation.set(...rot);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh};
  if(state.equipment.helmet){add([/head/i],new THREE.SphereGeometry(.28,18,14,0,Math.PI*2,0,Math.PI*.58),metal,[0,.12,0],null,[0,1.8,0]);add([/head/i],new THREE.BoxGeometry(.12,.08,.35),gold,[0,-.02,.22],null,[0,1.72,.22])}
  if(state.equipment.chest){add([/spine|chest|torso/i],new THREE.BoxGeometry(.72,.68,.42),metal,[0,0,0],null,[0,1.12,0]);add([/spine|chest|torso/i],new THREE.BoxGeometry(.5,.08,.44),gold,[0,.16,.02],null,[0,1.15,.02])}
