@@ -99,7 +99,7 @@ function getMonsterFrame(kind,state,dir,frame){
 function pixelMob(m){
  const p=screen(m.x,m.y),state=m.state==='dead'?'death':m.flash>0?'hurt':m.state==='wander'?'walk':m.state;
  const frame=Math.floor(animClock*(state==='walk'?7:state==='attack'?10:5))%4;
- const sprite=getMonsterFrame(m.kind,state,facing,frame);
+ const sprite=getMonsterFrame(m.kind,state,m.facing||0,frame);
  ctx.drawImage(sprite,Math.round(p.x-24),Math.round(p.y-42),48,48);
  if(m.state==='chase'||m.state==='attack'){ctx.fillStyle='#e9b45e';ctx.fillRect(p.x-2,p.y-43,4,4);}
  if(m.hp<m.maxHp){ctx.fillStyle='#17130f';ctx.fillRect(p.x-18,p.y-34,36,5);ctx.fillStyle='#c34c42';ctx.fillRect(p.x-17,p.y-33,34*m.hp/m.maxHp,3);}
@@ -117,7 +117,7 @@ function pixelPlayer(){
 function render(){
  drawGround();
  [...trees].sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(drawTree);
- [...mobs].filter(m=>m.alive).sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(pixelMob);
+ [...mobs].filter(m=>m.alive||m.state==='dead').sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(pixelMob);
  pixelPlayer();
  $('coords').textContent='座標：'+player.x.toFixed(1)+', '+player.y.toFixed(1);
 }
@@ -177,7 +177,7 @@ function updateAI(dt,now){
 function update(dt,now){
  const speed=4.1;let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
  if(moveTarget){const vx=moveTarget.x-player.x,vy=moveTarget.y-player.y,l=Math.hypot(vx,vy);if(l<.18)moveTarget=null;else{dx=vx/l;dy=vy/l;}}
- if(dx||dy){const l=Math.hypot(dx,dy);dx/=l;dy/=l;const nx=player.x+dx*speed*dt,ny=player.y+dy*speed*dt;if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny;resting=false;}
+ if((dx||dy)&&player.hp>0){const l=Math.hypot(dx,dy);dx/=l;dy/=l;const nx=player.x+dx*speed*dt,ny=player.y+dy*speed*dt;if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny;resting=false;}
  if(!worldOnline)updateAI(dt,now);
  attackCooldown-=dt;
  if(selected&&selected.alive&&dist(selected,player)<1.55&&attackCooldown<=0){attackCooldown=1.05;attack(false);}
