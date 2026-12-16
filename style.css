@@ -48,3 +48,36 @@ button{border:1px solid #9b7943;background:linear-gradient(#68502e,#38291b);colo
 
 .hero-portrait-stage{position:relative;width:190px;height:238px;z-index:2;background-repeat:no-repeat;background-size:300% 200%;background-position:0 0;border:1px solid #c6a66a;box-shadow:0 12px 28px #000a,0 0 28px #c7a75c33;image-rendering:auto;}
 .hero-stage{min-height:285px;}
+
+/* === Aden Legend gold-framed MMORPG interface === */
+:root{--gold:#e4c477;--gold2:#8b6937;--panel:#171b20;--edge:#78613b;--text:#eee5d0}
+body{background-color:#080b10;background-image:radial-gradient(ellipse at 50% -10%,#34404b 0,#151b20 43%,#07090d 100%);background-attachment:fixed}
+.topbar{height:70px;background:linear-gradient(180deg,#1d2328f5,#0d1218f5);border-bottom:1px solid #9b7b46;box-shadow:0 4px 24px #000b,inset 0 -1px #ffffff12}
+.brand{font-size:25px;color:#f2d58e;text-shadow:0 2px 12px #d2a24e55}.brand-mark{color:#f6d995;font-size:27px;margin-right:8px}.top-resources{display:flex;align-items:center;gap:22px;color:#e5d4ac;font-size:13px}.top-resources span:not(.server){padding:7px 13px;background:#090d12;border:1px solid #635033;border-radius:3px}.top-resources b{color:#ffe4a0}.server{font-size:11px;color:#9bc28c}
+.layout{max-width:1600px;grid-template-columns:225px minmax(500px,1fr) 245px;gap:12px;margin:17px auto}
+.panel{border:1px solid #80643d;border-radius:3px;background:linear-gradient(145deg,#252a2c 0,#171c20 45%,#10151a 100%);box-shadow:0 12px 38px #0009,inset 0 0 0 1px #ffffff0b,inset 0 1px #e4c47722;position:relative}
+.panel:before{content:"";position:absolute;inset:4px;border:1px solid #c3a36b22;pointer-events:none}
+.panel h2{color:#edcf8b;border-bottom:1px solid #665233;background:linear-gradient(90deg,#a47d3a20,transparent);letter-spacing:1.5px}
+.character{background:linear-gradient(160deg,#26282a,#12171b);}.avatar{width:92px;height:92px;border-radius:4px;background:radial-gradient(circle,#746047,#1c2730 70%);border:2px solid #b49456;box-shadow:0 0 24px #c99a3b44}
+.stat{grid-template-columns:38px 1fr;font-size:11px}.bar{height:9px;border-radius:1px}.stats{border-color:#665235;background:#0a0e12}
+button{border-color:#b18b4e;background:linear-gradient(180deg,#806037,#3e2b1c);box-shadow:inset 0 1px #ffe4a044,0 2px 5px #0007;color:#ffe7b2}button:hover{filter:brightness(1.18)}
+.game{padding:10px;background:linear-gradient(145deg,#282b2b,#11171b)}.gamehead{padding:5px 7px 11px}.gamehead b{color:#f0d493;font-size:15px}.gamehead small{display:block;margin-top:3px}.zone-pill{margin-left:auto;margin-right:14px;padding:4px 10px;border:1px solid #617a4d;color:#b5d28b;background:#17241a;font-size:10px}
+#worldWrap{border:2px solid #8f7144;box-shadow:0 0 0 3px #0a0d0e,0 0 24px #000b;background:#1a2c21}
+canvas{image-rendering:auto}
+.help{background:#101710e8;border:1px solid #a58a55;color:#e5d7b5;letter-spacing:.3px}
+.map-title{position:absolute;top:9px;left:12px;z-index:3;padding:5px 9px;background:#101610c9;border:1px solid #a58a5544;color:#e5d4a8;font-size:10px;pointer-events:none}
+.notice{z-index:5;border-color:#e0bd73;box-shadow:0 4px 16px #0009}
+.actions{gap:5px;padding:9px 0 2px}.actions button{min-width:118px;padding:10px 13px;font-size:12px}
+.side{background:linear-gradient(150deg,#23282b,#11161a)}.moblist{max-height:240px;overflow:auto}.mob{padding:8px 0;border-bottom:1px solid #55452d}.mob b{color:#f0ce82}
+.quest-card{margin:10px 13px;padding:11px;background:linear-gradient(135deg,#29261d,#12171a);border:1px solid #735b37;color:#e6d4ae;font-size:11px}.quest-card p{margin:6px 0;color:#bdb39c}.quest-card small{display:block;text-align:right;color:#d9bd7c;margin-top:5px}.quest-progress{height:7px;background:#070a0c;border:1px solid #625139}.quest-progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,#94702e,#f2d27c)}
+.onlinebar{border:1px solid #7c613b;background:linear-gradient(145deg,#202629,#101519);box-shadow:inset 0 0 0 1px #ffffff08}
+.onlinehead{border-bottom-color:#57452c}.onlinehead b{color:#f0d18d}.chatlog{border-color:#574a35;background:#090e12}.chatinput input{border-color:#6a5a3c}
+.creator-panel{border:1px solid #d1ad68;background:linear-gradient(135deg,#292820,#101519 55%,#211a17);box-shadow:0 25px 90px #000e,inset 0 0 0 5px #090c0e,inset 0 0 40px #c49b3b20}
+.class-choice{background:linear-gradient(180deg,#252b2e,#12171b);border-color:#675335}.class-choice.active{border-color:#f2d28c;box-shadow:0 0 16px #e4bd6b55,inset 0 0 15px #c99a3b18}
+.class-portrait{border-color:#8e7147;box-shadow:inset 0 0 16px #000b}
+.preview-avatar{border-radius:3px!important}
+.hero-portrait-stage{border:1px solid #c9a866;box-shadow:0 12px 28px #000b,0 0 30px #c7a75c44}
+.create-hero{background:linear-gradient(#9a7138,#4b2b1a);border-color:#e2bf78}
+footer{color:#9c8a68}
+@media(max-width:1050px){.layout{grid-template-columns:190px minmax(0,1fr)}}
+@media(max-width:700px){.topbar{height:auto;min-height:60px;gap:8px}.brand{font-size:19px}.top-resources{gap:6px;font-size:10px}.top-resources span:not(.server){padding:5px 7px}.layout{display:flex;flex-direction:column}.game{order:0}.character{order:1}.side{order:2}.map-title{font-size:8px}}
