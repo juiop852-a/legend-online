@@ -96,13 +96,57 @@ function updateUI(){const pct=(a,b)=>Math.max(0,Math.min(100,a/b*100))+'%';$('he
 function xpNeed(){return Math.floor(100*Math.pow(1.18,state.level-1))}
 function equipAtk(){return Object.values(state.equipment).reduce((s,i)=>s+(i?.atk||0),0)}function equipDef(){return Object.values(state.equipment).reduce((s,i)=>s+(i?.def||0),0)}
 function save(){if(!player)return;try{localStorage.setItem('adenArpgSave',JSON.stringify(state))}catch(e){}}
-function loadSave(){try{const v=JSON.parse(localStorage.getItem('adenArpgSave')||'null');if(v&&v.level){Object.assign(state,v);}}catch(e){}}
+function loadSave(){try{const v=JSON.parse(localStorage.getItem('adenArpgSave')||'null');if(v&&v.level){Object.assign(state,v);}}catch(e){}normalizeItemState()}
 function addXP(n){state.xp+=n;while(state.xp>=xpNeed()){state.xp-=xpNeed();state.level++;state.points+=5;state.maxHp+=18;state.maxMp+=6;state.hp=state.maxHp;state.mp=state.maxMp;state.atk+=2;state.def+=1;toast('等級提升！現在 Lv.'+state.level);addLog('【成長】你升到了 '+state.level+' 級。')}updateUI()}
 function rollDrop(pos){const base=itemBases[Math.floor(Math.random()*itemBases.length)],item=makeItem(base);const group=new THREE.Group();const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.22,1),new THREE.MeshStandardMaterial({color:item.rarity==='legendary'?0xff8b29:item.rarity==='epic'?0xb35aff:item.rarity==='rare'?0xe5ca42:item.rarity==='magic'?0x4d9aff:0xd0d0d0,emissive:0x26170a,metalness:.55,roughness:.3}));gem.position.y=.3;group.add(gem);const ring=new THREE.Mesh(new THREE.TorusGeometry(.32,.035,6,24),new THREE.MeshBasicMaterial({color:gem.material.color}));ring.rotation.x=Math.PI/2;group.add(ring);group.position.copy(pos);group.position.y=.15;scene.add(group);drops.push({group,item,life:90});floating(item.name,group.position.clone().add(new THREE.Vector3(0,1,0)));addLog('【掉落】'+item.name+'（'+rarityNames[item.rarity]+'）');}
-function equip(item){if(!item||!item.slot)return;const old=state.equipment[item.slot];if(old)state.inventory.push(old);state.equipment[item.slot]=item;state.inventory=state.inventory.filter(x=>x.id!==item.id);applyGearLook();updateUI();addLog('【裝備替換】已穿上 '+item.name+(old?'，原裝備 '+old.name+' 已放回背包':''));toast('已裝備：'+item.name)}
+function normalizeItemState(){
+ const seen=new Set(),clean=[];
+ for(const item of (Array.isArray(state.inventory)?state.inventory:[])){
+  if(!item||!item.slot)continue;
+  if(!item.id)item.id=crypto.randomUUID();
+  if(seen.has(item.id))continue;
+  seen.add(item.id);clean.push(item);
+ }
+ state.inventory=clean.slice(0,40);
+ for(const [slot,item] of Object.entries(state.equipment||{})){
+  if(!item)continue;
+  if(!item.id)item.id=crypto.randomUUID();
+  state.equipment[slot]=item;
+  state.inventory=state.inventory.filter(x=>x.id!==item.id);
+ }
+}
+function equip(item){
+ if(!item||!item.slot||!Object.prototype.hasOwnProperty.call(state.equipment,item.slot))return;
+ const idx=state.inventory.findIndex(x=>x===item||x?.id===item.id);
+ if(idx<0){toast('這件物品已不在背包，請重新整理背包');renderInventory();return}
+ const incoming=state.inventory.splice(idx,1)[0],old=state.equipment[incoming.slot];
+ state.equipment[incoming.slot]=incoming;
+ if(old&&old.id!==incoming.id&&state.inventory.length<40)state.inventory.push(old);
+ normalizeItemState();applyGearLook();updateUI();
+ addLog('【裝備替換】已穿上 '+incoming.name+(old?'，原裝備 '+old.name+' 已放回背包':''));
+ toast('已裝備：'+incoming.name);
+}
+function unequip(slot){
+ const item=state.equipment[slot];if(!item)return;
+ if(state.inventory.length>=40){toast('背包已滿，無法卸下');return}
+ state.inventory.push(item);state.equipment[slot]=null;
+ normalizeItemState();applyGearLook();updateUI();
+ addLog('【卸下裝備】'+item.name+' 已放回背包');
+}
 function unequip(slot){const item=state.equipment[slot];if(!item)return;state.inventory.push(item);state.equipment[slot]=null;applyGearLook();updateUI();addLog('【卸下裝備】'+item.name+' 已放回背包')}
 function renderEquipmentSlots(){document.querySelectorAll('.equipSlot[data-slot]').forEach(el=>{const slot=el.dataset.slot,item=state.equipment[slot];el.classList.toggle('occupied',!!item);el.textContent=item?item.icon+' '+item.name:({helmet:'頭盔',chest:'盔甲',gloves:'手套',boots:'靴子',weapon:'武器',offhand:'副手',ring:'戒指',amulet:'項鍊'}[slot]||slot);el.title=item?item.name+'（雙擊卸下）':'尚未裝備';el.ondblclick=()=>{if(item)unequip(slot)}})}
-function renderInventory(){const g=$('inventoryGrid');g.innerHTML='';for(let i=0;i<40;i++){const item=state.inventory[i],cell=document.createElement('button');cell.className='invCell'+(item?' rarity-'+item.rarity:'');cell.innerHTML=item?item.icon+'<small>+'+item.plus+'</small>':'';cell.title=item?item.name+'｜單擊查看，雙擊裝備':'空格';cell.onclick=()=>{if(item)showTip(item)};cell.ondblclick=()=>{if(item&&item.slot)equip(item)};g.append(cell)}}
+function renderInventory(){
+ normalizeItemState();const g=$('inventoryGrid');g.innerHTML='';
+ for(let i=0;i<40;i++){
+  const item=state.inventory[i],cell=document.createElement('button');
+  cell.className='invCell'+(item?' rarity-'+item.rarity:'');cell.dataset.itemId=item?.id||'';
+  cell.innerHTML=item?item.icon+'<small>+'+item.plus+'</small>':'';
+  cell.title=item?item.name+'｜單擊查看，雙擊裝備':'空格';
+  cell.onclick=()=>{const current=state.inventory.find(x=>x.id===cell.dataset.itemId);if(current)showTip(current)};
+  cell.ondblclick=e=>{e.preventDefault();const current=state.inventory.find(x=>x.id===cell.dataset.itemId);if(current&&current.slot)equip(current)};
+  g.append(cell);
+ }
+}
 function showTip(item){const old=state.equipment[item.slot];$('itemTip').innerHTML='<b class="rarity-'+item.rarity+'">'+item.name+'</b> · '+rarityNames[item.rarity]+'<br>部位：'+item.slot+'　攻擊 +'+item.atk+'　防禦 +'+item.def+'<br>'+(old?'目前裝備：'+old.name+'（雙擊後會替換並放回背包）':'此部位目前沒有裝備')+'<br><small>滑鼠雙擊背包格即可裝備。</small>'}
 function attachWeapon(){
  if(!player)return;const old=player.getObjectByName('equippedWeapon');if(old)old.parent.remove(old);
