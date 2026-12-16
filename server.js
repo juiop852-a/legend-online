@@ -13,12 +13,12 @@ const mobs=Array.from({length:30},(_,i)=>{const t=monsterTypes[i%monsterTypes.le
 const httpServer=http.createServer((req,res)=>{if(req.url==="/healthz"){res.writeHead(200,{"content-type":"application/json"});return res.end(JSON.stringify({ok:true,online:players.size,mobs:mobs.length,service:"legend-online-realtime"}));}res.writeHead(200,{"content-type":"text/plain; charset=utf-8"});res.end("Aden Legend Online authoritative world server");});
 const wss=new WebSocketServer({server:httpServer,path:"/ws",maxPayload:4096});
 function safeName(v){const n=String(v||"冒險者").replace(/[<>\u0000-\u001f]/g,"").trim().slice(0,14);return n||"冒險者";}
-function snap(){return{type:"state",online:players.size,players:[...players.values()].map(p=>({id:p.id,name:p.name,x:p.x,y:p.y,classId:p.classId,hp:p.hp,maxHp:p.maxHp,mp:p.mp,gold:p.gold,xp:p.xp,animState:p.animState,facing:p.facing})),mobs:mobs.map(m=>({id:m.id,name:m.name,kind:m.kind,x:m.x,y:m.y,hp:m.hp,maxHp:m.maxHp,alive:m.alive,state:m.state}))};}
+function snap(){return{type:"state",online:players.size,players:[...players.values()].map(p=>({id:p.id,name:p.name,x:p.x,y:p.y,classId:p.classId,hp:p.hp,maxHp:p.maxHp,mp:p.mp,gold:p.gold,xp:p.xp,animState:p.animState,facing:p.facing})),mobs:mobs.map(m=>({id:m.id,name:m.name,kind:m.kind,x:m.x,y:m.y,hp:m.hp,maxHp:m.maxHp,alive:m.alive,state:m.state,facing:m.facing||0}))};}
 function broadcast(data){const s=JSON.stringify(data);for(const p of players.values())if(p.ws.readyState===WebSocket.OPEN)p.ws.send(s);}
 function findPlayer(id){return players.get(id);}
-function moveToward(m,tx,ty,dt,speed){const dx=tx-m.x,dy=ty-m.y,l=Math.hypot(dx,dy);if(l<.03)return;const a=Math.min(l,speed*dt);m.x+=dx/l*a;m.y+=dy/l*a;}
+function moveToward(m,tx,ty,dt,speed){const dx=tx-m.x,dy=ty-m.y,l=Math.hypot(dx,dy);if(l<.03)return;const a=Math.min(l,speed*dt);m.x+=dx/l*a;m.y+=dy/l*a;m.facing=(Math.round((Math.atan2(dx,-dy)+Math.PI*2)%(Math.PI*2)/(Math.PI/4)))%8;}
 function updateAI(dt,now){
- for(const p of players.values())if(p.animState==="hurt"&&p.hurtUntil&&now>p.hurtUntil)p.animState="idle";
+ for(const p of players.values()){if(p.hp<=0&&p.deadUntil&&now>=p.deadUntil){p.hp=p.maxHp;p.x=0;p.y=0;p.animState="idle";p.deadUntil=0;}else if(p.animState==="hurt"&&p.hurtUntil&&now>p.hurtUntil)p.animState="idle";}
  for(const m of mobs){
   if(!m.alive){if(now>=m.respawnAt){m.alive=true;m.hp=m.maxHp;m.x=m.homeX;m.y=m.homeY;m.state="wander";m.targetId=null;m.think=1;}continue;}
   m.think-=dt;m.attackWait-=dt;
@@ -28,7 +28,7 @@ function updateAI(dt,now){
   if(target){
    const d=dist(m,target);m.state=d<=m.range?"attack":"chase";
    if(d>m.range)moveToward(m,target.x,target.y,dt,m.speed);
-   else if(m.attackWait<=0){target.hp=Math.max(0,target.hp-m.atk);target.animState="hurt";target.hurtUntil=now+320;m.attackWait=1.35;if(target.hp<=0){target.x=0;target.y=0;target.hp=target.maxHp;target.gold=Math.floor(target.gold*.9);m.targetId=null;}}
+   else if(m.attackWait<=0){target.hp=Math.max(0,target.hp-m.atk);target.animState="hurt";target.hurtUntil=now+320;m.attackWait=1.35;if(target.hp<=0){target.animState="dead";target.deadUntil=now+1400;target.gold=Math.floor(target.gold*.9);m.targetId=null;}}
   }else{
    m.targetId=null;
    if(m.state==="chase"||m.state==="attack")m.state="return";
@@ -44,7 +44,7 @@ wss.on("connection",ws=>{
  players.set(id,p);ws.send(JSON.stringify({type:"welcome",id,player:{id,name:p.name,x:p.x,y:p.y}}));ws.send(JSON.stringify(snap()));
  ws.on("message",raw=>{let m;try{m=JSON.parse(raw.toString());}catch{return;}if(!m||typeof m.type!=="string")return;const now=Date.now();
   if(m.type==="join"){p.name=safeName(m.name);const allowed=["mage","archer","rogue","cleric","guardian","knight"];p.classId=allowed.includes(m.classId)?m.classId:"mage";p.maxHp=Math.max(60,Math.min(250,Number(m.maxHp)||140));p.hp=p.maxHp;p.atk=Math.max(5,Math.min(60,Number(m.atk)||20));p.def=Math.max(0,Math.min(30,Number(m.def)||8));broadcast({type:"notice",text:p.name+" 進入了亞丁世界。"});broadcast(snap());return;}
-  if(m.type==="position"){const x=Number(m.x),y=Number(m.y);if(!Number.isFinite(x)||!Number.isFinite(y))return;const dt=Math.max(.05,(now-p.lastPosition)/1000),maxStep=5*dt+.7,dx=x-p.x,dy=y-p.y,l=Math.hypot(dx,dy),scale=l>maxStep?maxStep/l:1;p.x=Math.max(-35,Math.min(35,p.x+dx*scale));p.y=Math.max(-35,Math.min(35,p.y+dy*scale));p.lastPosition=now;p.facing=Math.max(0,Math.min(7,Number(m.facing)||2));p.animState=["idle","walk","attack","hurt","dead"].includes(m.animState)?m.animState:"walk";return;}
+  if(m.type==="position"){const x=Number(m.x),y=Number(m.y);if(!Number.isFinite(x)||!Number.isFinite(y))return;const dt=Math.max(.05,(now-p.lastPosition)/1000),maxStep=5*dt+.7,dx=x-p.x,dy=y-p.y,l=Math.hypot(dx,dy),scale=l>maxStep?maxStep/l:1;p.x=Math.max(-35,Math.min(35,p.x+dx*scale));p.y=Math.max(-35,Math.min(35,p.y+dy*scale));p.lastPosition=now;p.facing=Math.max(0,Math.min(7,Number(m.facing)||2));p.animState=p.hp<=0?"dead":(["idle","walk","attack","hurt","dead"].includes(m.animState)?m.animState:"walk");return;}
   if(m.type==="attack"){const real=mobs.find(v=>v.id===String(m.targetId));if(!real||!real.alive||dist(p,real)>5)return;if(real){const skill=!!m.skill;if(skill&&p.mp<8)return;if(skill)p.mp-=8;const damage=Math.max(1,p.atk+(skill?Math.floor(p.atk*.9):Math.floor(Math.random()*5)));real.hp-=damage;real.targetId=p.id;real.state="chase";if(real.hp<=0){real.hp=0;real.alive=false;real.state="dead";real.respawnAt=Date.now()+9000;p.gold+=real.gold+Math.floor(Math.random()*5);p.xp+=real.xp;}}broadcast(snap());return;}
   if(m.type==="chat"){if(now-p.lastChat<650)return;p.lastChat=now;const text=String(m.text||"").replace(/[\u0000-\u001f]/g,"").trim().slice(0,120);if(text)broadcast({type:"chat",id,name:p.name,text,at:now});}
  });
